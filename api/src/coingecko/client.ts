@@ -130,6 +130,21 @@ export async function markets(opts: { category?: string; ids?: string[]; page?: 
   )
 }
 
+/** IDs of the top stablecoins. They can't grow, so they're hidden from Grow picks. */
+export async function stablecoinIds(): Promise<Set<string>> {
+  try {
+    const r = await cached(
+      'stablecoins',
+      12 * 3_600_000,
+      () => cgGet<Market[]>('/coins/markets', { vs_currency: 'usd', category: 'stablecoins', order: 'market_cap_desc', per_page: 250, page: 1 }),
+      7 * 86_400_000,
+    )
+    return new Set(r.value.map((m) => m.id))
+  } catch {
+    return new Set()
+  }
+}
+
 export async function categoriesList() {
   return cached('categories', 6 * 3_600_000, () => cgGet<{ category_id: string; name: string }[]>('/coins/categories/list'), 7 * 86_400_000)
 }

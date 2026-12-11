@@ -1,6 +1,6 @@
 /** Token browsing, risk labels and on-chain danger signals built on CoinGecko. */
 import { riskLabel, type Risk } from '../coach/risk'
-import { categoriesList, coin, markets, poolFlow1h, search, solanaPools, top10HolderPct, type Market } from './client'
+import { categoriesList, coin, markets, poolFlow1h, search, solanaPools, stablecoinIds, top10HolderPct, type Market } from './client'
 
 /** Featured categories for the picker. Matched against /coins/categories/list at runtime. */
 const FEATURED: { key: string; label: string; ids: string[]; namePattern: RegExp }[] = [
@@ -85,12 +85,13 @@ export async function listTokens(opts: { categoryId?: string | null; q?: string;
     const m = await markets({ ids, perPage: 30 })
     // Keep search relevance order.
     const byId = new Map(m.value.map((x) => [x.id, x]))
-    const rows = ids.map((id) => byId.get(id)).filter((x): x is Market => !!x).map((x) => toRow(x))
+    const stable = await stablecoinIds()
+    const rows = ids.map((id) => byId.get(id)).filter((x): x is Market => !!x && !stable.has(x.id)).map((x) => toRow(x))
     return { tokens: rows.filter((r): r is TokenRow => !!r), stale: m.stale || s.stale }
   }
   const isMeme = !!opts.categoryId && /meme/.test(opts.categoryId)
-  const m = await markets({ category: opts.categoryId ?? undefined, page: opts.page ?? 1, perPage: 50 })
-  const rows = m.value.map((x) => toRow(x, isMeme ? ['meme'] : []))
+  const [m, stable] = await Promise.all([markets({ category: opts.categoryId ?? undefined, page: opts.page ?? 1, perPage: 50 }), stablecoinIds()])
+  const rows = m.value.filter((x) => !stable.has(x.id)).map((x) => toRow(x, isMeme ? ['meme'] : []))
   return { tokens: rows.filter((r): r is TokenRow => !!r), stale: m.stale }
 }
 
@@ -140,7 +141,9 @@ export async function tokenDetail(id: string): Promise<TokenDetail | null> {
     warning =
       liquidityUsd != null && liquidityUsd < 1_000_000
         ? `This token's real liquidity is ${risk.reasons.find((r) => r.startsWith('Real liquidity'))?.replace(/^Real liquidity is (only )?/, '') ?? '$' + Math.round(liquidityUsd)}. Big swings are likely.`
-        : `${risk.reasons[0] ?? 'This token is high risk'}. Big swings are likely.`
+        : risk.reasons[0]?.startsWith('Memecoin')
+          ? `${c.symbol.toUpperCase()} is a memecoin. Its price can swing hard on hype, so a big drop could set your goal back.`
+          : `${risk.reasons[0] ?? 'This token is high risk'}. Big swings are likely.`
   }
 
   return {

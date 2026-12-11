@@ -38,7 +38,9 @@ let cached: Env | null = null
 
 export function env(): Env {
   if (cached) return cached
-  const parsed = schema.safeParse(process.env)
+  // Blank lines in .env (e.g. `SOLANA_WS_URL=`) mean "not set", so defaults and optionals apply.
+  const vars = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined && v.trim() !== ''))
+  const parsed = schema.safeParse(vars)
   if (!parsed.success) {
     const missing = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ')
     throw new Error(`Invalid environment:\n  ${missing}\nSee api/.env.example`)

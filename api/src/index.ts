@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server'
 import cron from 'node-cron'
 import { createApp } from './app'
+import { stablecoinIds } from './coingecko/client'
 import { migrate } from './db/migrate'
 import { env } from './env'
 import { runCoach } from './services/coach'
@@ -11,6 +12,7 @@ async function main() {
   if (applied.length) console.log(`Migrations applied: ${applied.join(', ')}`)
 
   const app = createApp()
+  void stablecoinIds() // warm the cache so the first token list is fast
   serve({ fetch: app.fetch, port: e.PORT, hostname: '0.0.0.0' }, (info) => {
     console.log(`Clinch API on :${info.port} (program ${e.PROGRAM_ID})`)
   })

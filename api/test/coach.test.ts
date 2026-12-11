@@ -190,7 +190,9 @@ describe('risk labels', () => {
     expect(r.reasons).toContain('Real liquidity is only $40k')
   })
 
-  it('memecoins are never low', () => {
-    expect(riskLabel({ marketCapUsd: 5e9, categories: ['Meme'] }).label).toBe('medium')
+  it('memecoins are always high risk, with the memecoin reason first', () => {
+    const r = riskLabel({ marketCapUsd: 5e9, categories: ['Meme'] })
+    expect(r.label).toBe('high')
+    expect(r.reasons[0]).toBe('Memecoin: prices swing on hype')
   })
 })

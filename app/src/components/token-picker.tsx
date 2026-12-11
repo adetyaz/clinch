@@ -56,29 +56,28 @@ export function TokenPicker({
       onChange([...selected, t])
       return
     }
-    // Check the full risk (liquidity, holders) before adding a risky pick.
-    if (t.risk.label !== 'low') {
-      setChecking(t.id)
-      try {
-        const d = await api.token(t.id)
-        if (d.warning) {
-          const ok = await new Promise<boolean>((resolve) =>
-            Alert.alert(`${t.symbol.toUpperCase()} is high risk`, d.warning ?? '', [
-              { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-              { text: 'Add anyway', style: 'destructive', onPress: () => resolve(true) },
-            ]),
-          )
-          if (!ok) return
-        }
-        onChange([...selected, { ...t, risk: d.risk }])
-        return
-      } catch {
-        // Fall through with the list label.
-      } finally {
-        setChecking(null)
-      }
+    // Always check the full risk (categories, liquidity, holders) before adding: the list
+    // label is only a first guess (search results don't know a token is a memecoin).
+    setChecking(t.id)
+    let detail: Awaited<ReturnType<typeof api.token>> | null = null
+    try {
+      detail = await api.token(t.id)
+    } catch {
+      // Can't reach the detail check: use the list label.
+    } finally {
+      setChecking(null)
     }
-    onChange([...selected, t])
+    if (detail?.warning) {
+      const warning = detail.warning
+      const ok = await new Promise<boolean>((resolve) =>
+        Alert.alert(`${t.symbol.toUpperCase()} is high risk`, warning, [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Add anyway', style: 'destructive', onPress: () => resolve(true) },
+        ]),
+      )
+      if (!ok) return
+    }
+    onChange([...selected, detail ? { ...t, risk: detail.risk } : t])
   }
 
   return (

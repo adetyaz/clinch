@@ -89,11 +89,12 @@ export function riskLabel(i: RiskInputs): Risk {
   const isMeme = cats.some((c) => c.includes('meme'))
   if (isMeme) {
     score += 1
-    reasons.push('Memecoin: prices swing on hype')
+    reasons.unshift('Memecoin: prices swing on hype')
   }
 
   let label: RiskLabel = score >= 4 ? 'high' : score >= 2 ? 'medium' : 'low'
-  if (isMeme && label === 'low') label = 'medium'
+  // Spec: memecoins are always high risk, and the app warns before one goes in.
+  if (isMeme) label = 'high'
   if (reasons.length === 0) reasons.push('Steady price and deep markets')
   return { label, score, reasons }
 }
