@@ -9,7 +9,19 @@ import { CoinGeckoAttribution, ErrorText, RiskPill } from './ui'
 
 export const MAX_PICKS = 5
 
-export function TokenPicker({ selected, onChange }: { selected: TokenDto[]; onChange: (next: TokenDto[]) => void }) {
+/**
+ * `held`: CoinGecko IDs the goal already holds. They count toward the 5-pick limit
+ * and can be selected again to buy more without using a new slot.
+ */
+export function TokenPicker({
+  selected,
+  onChange,
+  held = [],
+}: {
+  selected: TokenDto[]
+  onChange: (next: TokenDto[]) => void
+  held?: string[]
+}) {
   const [category, setCategory] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [checking, setChecking] = useState<string | null>(null)
@@ -30,8 +42,18 @@ export function TokenPicker({ selected, onChange }: { selected: TokenDto[]; onCh
       onChange(selected.filter((s) => s.id !== t.id))
       return
     }
-    if (selected.length >= MAX_PICKS) {
-      setLimitMsg(`Up to ${MAX_PICKS} picks per goal.`)
+    const slotsUsed = new Set([...held, ...selected.map((s) => s.id)]).size
+    if (!held.includes(t.id) && slotsUsed >= MAX_PICKS) {
+      setLimitMsg(
+        held.length
+          ? `Up to ${MAX_PICKS} picks per goal. This goal has ${held.length}.`
+          : `Up to ${MAX_PICKS} picks per goal.`,
+      )
+      return
+    }
+    // Already in Grow: no need to warn again.
+    if (held.includes(t.id)) {
+      onChange([...selected, t])
       return
     }
     // Check the full risk (liquidity, holders) before adding a risky pick.
@@ -103,11 +125,16 @@ export function TokenPicker({ selected, onChange }: { selected: TokenDto[]; onCh
               className={`flex-row items-center gap-3 rounded-2xl border px-3 py-3 ${on ? 'border-ink bg-card' : 'border-line bg-card'} active:opacity-80`}
               accessibilityState={{ selected: on }}
             >
-              {t.image ? <Image source={{ uri: t.image }} className="h-9 w-9 rounded-full" /> : <View className="h-9 w-9 rounded-full bg-line" />}
+              {t.image ? (
+                <Image source={{ uri: t.image }} className="h-9 w-9 rounded-full" />
+              ) : (
+                <View className="h-9 w-9 rounded-full bg-line" />
+              )}
               <View className="flex-1">
                 <View className="flex-row items-center gap-2">
                   <Text className="font-bold text-ink">{t.symbol.toUpperCase()}</Text>
                   <RiskPill risk={t.risk.label} />
+                  {held.includes(t.id) ? <Text className="text-xs text-grow font-semibold">In Grow</Text> : null}
                 </View>
                 <Text className="text-muted text-xs" numberOfLines={1}>
                   {t.name}
@@ -115,10 +142,18 @@ export function TokenPicker({ selected, onChange }: { selected: TokenDto[]; onCh
               </View>
               <View className="items-end">
                 <Text className="font-semibold text-ink">{price(t.price)}</Text>
-                <Text className={`text-xs ${ch == null ? 'text-faint' : ch >= 0 ? 'text-good' : 'text-bad'}`}>{pct(ch)} 24h</Text>
+                <Text className={`text-xs ${ch == null ? 'text-faint' : ch >= 0 ? 'text-good' : 'text-bad'}`}>
+                  {pct(ch)} 24h
+                </Text>
               </View>
-              <View className={`h-7 w-7 rounded-full border-2 items-center justify-center ${on ? 'bg-ink border-ink' : 'border-line'}`}>
-                {checking === t.id ? <ActivityIndicator size="small" /> : on ? <Text className="text-paper text-xs font-black">✓</Text> : null}
+              <View
+                className={`h-7 w-7 rounded-full border-2 items-center justify-center ${on ? 'bg-ink border-ink' : 'border-line'}`}
+              >
+                {checking === t.id ? (
+                  <ActivityIndicator size="small" />
+                ) : on ? (
+                  <Text className="text-paper text-xs font-black">✓</Text>
+                ) : null}
               </View>
             </Pressable>
           )

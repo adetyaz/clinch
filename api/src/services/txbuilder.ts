@@ -265,6 +265,8 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
 
     case 'buy': {
       const c = await ownGoal(wallet, req.goalId)
+      if (c.account.status === 'withdrawn') throw new UserError('This goal has been withdrawn')
+      if (!req.picks.length || req.picks.some((p) => !(p.usd >= 0.01))) throw new UserError('Enter an amount')
       goalId = req.goalId
       const { prices, at } = await freshPrices(req.picks.map((p) => p.coingeckoId))
       expiresAt = at + PRICE_VALID_MS
@@ -279,6 +281,8 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
       }
       const spend = moves.reduce((s, m) => s + m.amount, 0n)
       if (spend > c.safeAmount) throw new UserError('Not enough in Safe for that.')
+      if (c.account.status === 'clinched' && c.safeAmount - spend < c.account.target)
+        throw new UserError('A clinched goal keeps its target in Safe. Only the extra above it can go into Grow.')
       await rebalances(c.address, c.account.rentPayer, moves, BigInt(Math.floor(at / 1000)), 'buy', (n) => `Bought ${n} Grow pick${n > 1 ? 's' : ''}`)
       const meta = await Promise.all(req.picks.filter((p) => !current.has(p.coingeckoId)).map((p) => pickMeta(p.coingeckoId)))
       onConfirmed = async () => {

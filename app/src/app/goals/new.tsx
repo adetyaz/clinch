@@ -3,7 +3,19 @@ import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Alert, Pressable, Switch, Text, View } from 'react-native'
 import { TokenPicker } from '../../components/token-picker'
-import { Button, Card, CoinGeckoAttribution, ErrorText, Field, JarBar, Legend, RiskPill, Row, Screen, TestMoneyNote } from '../../components/ui'
+import {
+  Button,
+  Card,
+  CoinGeckoAttribution,
+  ErrorText,
+  Field,
+  JarBar,
+  Legend,
+  RiskPill,
+  Row,
+  Screen,
+  TestMoneyNote,
+} from '../../components/ui'
 import { api } from '../../lib/api'
 import type { TokenDto } from '../../lib/api-types'
 import { growCapPct, price, shortDate, usd } from '../../lib/format'
@@ -98,7 +110,14 @@ export default function NewGoal() {
           />
         }
       >
-        <Field label="What are you saving for?" value={name} onChangeText={setName} placeholder="Zanzibar trip" maxLength={32} error={touched ? errors.name : null} />
+        <Field
+          label="What are you saving for?"
+          value={name}
+          onChangeText={setName}
+          placeholder="Zanzibar trip"
+          maxLength={32}
+          error={touched ? errors.name : null}
+        />
         <Field
           label="How much do you need?"
           value={target}
@@ -138,7 +157,8 @@ export default function NewGoal() {
         <Card className="gap-3">
           <Text className="font-bold text-ink">Safe and Grow</Text>
           <Text className="text-muted text-sm leading-5">
-            With {days < 60 ? `${days} days` : `${Math.round(days / 30.44)} months`} to go, Clinch suggests up to {cap}% in Grow.
+            With {days < 60 ? `${days} days` : `${Math.round(days / 30.44)} months`} to go, Clinch suggests up to {cap}%
+            in Grow.
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {[0, 15, 30, 50, 70]
@@ -166,8 +186,8 @@ export default function NewGoal() {
           <View className="flex-1 gap-1">
             <Text className="font-bold text-ink">Auto-clinch</Text>
             <Text className="text-muted text-sm leading-5">
-              The moment you hit your goal, Clinch moves exactly the goal amount to Safe for you. Anything extra keeps growing. You can turn this off
-              later.
+              The moment you hit your goal, Clinch moves exactly the goal amount to Safe for you. Anything extra keeps
+              growing. You can turn this off later.
             </Text>
           </View>
           <Switch value={autoClinch} onValueChange={setAutoClinch} />
@@ -181,10 +201,18 @@ export default function NewGoal() {
       <Screen
         title="Pick what grows"
         back
-        footer={<Button label={picks.length ? `Next: review (${picks.length})` : 'Pick at least one'} disabled={!picks.length} onPress={() => setStep(3)} />}
+        onBack={() => setStep(1)}
+        footer={
+          <Button
+            label={picks.length ? `Next: review (${picks.length})` : 'Pick at least one'}
+            disabled={!picks.length}
+            onPress={() => setStep(3)}
+          />
+        }
       >
         <Text className="text-muted leading-6">
-          {usd(growUsd)} will be split evenly across your picks. Gold, stocks, memecoins: anything CoinGecko prices. Up to 5.
+          {usd(growUsd)} will be split evenly across your picks. Gold, stocks, memecoins: anything CoinGecko prices. Up
+          to 5.
         </Text>
         <TokenPicker selected={picks} onChange={setPicks} />
       </Screen>
@@ -196,7 +224,15 @@ export default function NewGoal() {
     <Screen
       title="Review"
       back
-      footer={<Button label="Create goal and sign" sublabel="Your wallet will ask you to approve" onPress={submit} loading={tx.isPending} />}
+      onBack={() => setStep(grow > 0 ? 2 : 1)}
+      footer={
+        <Button
+          label="Create goal and sign"
+          sublabel="Your wallet will ask you to approve"
+          onPress={submit}
+          loading={tx.isPending}
+        />
+      }
     >
       <Card className="gap-1">
         <Text className="text-2xl font-black text-ink">{name}</Text>
@@ -228,7 +264,15 @@ export default function NewGoal() {
         </Card>
       ) : null}
       <TestMoneyNote />
-      <ErrorText error={tx.error ? (/cancel/i.test(friendlyTxError(tx.error)) ? 'Not created. Nothing was spent.' : friendlyTxError(tx.error)) : null} />
+      <ErrorText
+        error={
+          tx.error
+            ? /cancel/i.test(friendlyTxError(tx.error))
+              ? 'Not created. Nothing was spent.'
+              : friendlyTxError(tx.error)
+            : null
+        }
+      />
     </Screen>
   )
 }

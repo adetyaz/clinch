@@ -12,6 +12,7 @@ export function Screen({
   right,
   scroll = true,
   footer,
+  onBack,
 }: {
   children: ReactNode
   title?: string
@@ -19,6 +20,8 @@ export function Screen({
   right?: ReactNode
   scroll?: boolean
   footer?: ReactNode
+  /** Override the back button, e.g. to go to the previous step of a form. */
+  onBack?: () => void
 }) {
   const insets = useSafeAreaInsets()
   const header =
@@ -27,7 +30,7 @@ export function Screen({
         <View className="flex-row items-center gap-2 flex-1">
           {back ? (
             <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/'))}
               hitSlop={12}
               className="h-11 w-11 -ml-2 items-center justify-center rounded-full active:bg-line"
               accessibilityLabel="Back"
@@ -161,7 +164,10 @@ export function JarBar({ safe, grow, target }: { safe: number; grow: number; tar
   const sp = Math.min(100, (safe / t) * 100)
   const gp = Math.min(100 - sp, (grow / t) * 100)
   return (
-    <View className="h-4 w-full rounded-full bg-line overflow-hidden flex-row" accessibilityLabel={`Safe ${Math.round(sp)}%, Grow ${Math.round(gp)}%`}>
+    <View
+      className="h-4 w-full rounded-full bg-line overflow-hidden flex-row"
+      accessibilityLabel={`Safe ${Math.round(sp)}%, Grow ${Math.round(gp)}%`}
+    >
       <View className="h-full bg-safe" style={{ width: `${sp}%` }} />
       <View className="h-full bg-grow" style={{ width: `${gp}%` }} />
     </View>
@@ -186,7 +192,11 @@ export function Legend() {
 /** Required wherever CoinGecko data is shown. */
 export function CoinGeckoAttribution({ note }: { note?: string }) {
   return (
-    <Pressable onPress={() => void openBrowserAsync('https://www.coingecko.com/en/api')} hitSlop={8} className="py-2 items-center">
+    <Pressable
+      onPress={() => void openBrowserAsync('https://www.coingecko.com/en/api')}
+      hitSlop={8}
+      className="py-2 items-center"
+    >
       <Text className="text-xs text-faint">
         {note ? `${note} · ` : ''}Data provided by <Text className="underline font-semibold text-muted">CoinGecko</Text>
       </Text>
@@ -211,7 +221,12 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
   )
 }
 
-export function Field({ label, error, hint, ...props }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+export function Field({
+  label,
+  error,
+  hint,
+  ...props
+}: TextInputProps & { label: string; error?: string | null; hint?: string }) {
   return (
     <View className="gap-1.5">
       <Text className="text-sm font-semibold text-ink">{label}</Text>
@@ -220,7 +235,11 @@ export function Field({ label, error, hint, ...props }: TextInputProps & { label
         className={`min-h-14 rounded-2xl border bg-card px-4 text-lg text-ink ${error ? 'border-bad' : 'border-line'}`}
         {...props}
       />
-      {error ? <Text className="text-bad text-sm">{error}</Text> : hint ? <Text className="text-faint text-xs">{hint}</Text> : null}
+      {error ? (
+        <Text className="text-bad text-sm">{error}</Text>
+      ) : hint ? (
+        <Text className="text-faint text-xs">{hint}</Text>
+      ) : null}
     </View>
   )
 }
