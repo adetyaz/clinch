@@ -1,31 +1,36 @@
 import '../global.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Slot } from 'expo-router'
-import {
-  AppIdentity,
-  createSolanaDevnet,
-  createSolanaLocalnet,
-  MobileWalletProvider,
-} from '@wallet-ui/react-native-kit'
-import { NetworkProvider } from '../features/network/network-provider'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { type AppIdentity, createSolanaDevnet, MobileWalletProvider } from '@wallet-ui/react-native-kit'
+import { SessionProvider, useSession } from '../lib/session'
+import { usePush } from '../lib/push'
 
-// Localnet: run `npx solana-mobile@latest localnet` to start it and forward it to the device.
-const networks = [createSolanaDevnet(), createSolanaLocalnet({ url: 'http://localhost:8899' })]
-export const identity: AppIdentity = { name: 'Expo Kit Anchor' }
-const queryClient = new QueryClient()
+// Clinch runs on devnet with test money.
+const devnet = createSolanaDevnet(process.env.EXPO_PUBLIC_RPC_URL ? { url: process.env.EXPO_PUBLIC_RPC_URL } : undefined)
+export const identity: AppIdentity = { name: 'Clinch', uri: 'https://clinch.app', icon: 'favicon.ico' }
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 20_000 } },
+})
+
+function PushRegistration() {
+  const { signedIn } = useSession()
+  usePush(signedIn)
+  return null
+}
 
 export default function Layout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <NetworkProvider
-        networks={networks}
-        render={({ selectedNetwork }) => (
-          <MobileWalletProvider cluster={selectedNetwork} identity={identity}>
-            <Slot />
-          </MobileWalletProvider>
-        )}
-      />
+      <MobileWalletProvider cluster={devnet} identity={identity}>
+        <SessionProvider>
+          <PushRegistration />
+          <StatusBar style="dark" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#f5f2ea' }, animation: 'slide_from_right' }} />
+        </SessionProvider>
+      </MobileWalletProvider>
     </QueryClientProvider>
   )
 }

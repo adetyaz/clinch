@@ -1,2 +1,22 @@
 @import 'tailwindcss';
 @import 'uniwind';
+
+/* Clinch palette: warm paper, deep ink. Safe is green, Grow is amber. */
+@theme {
+  --color-paper: #f5f2ea;
+  --color-card: #fffdf8;
+  --color-ink: #16150f;
+  --color-muted: #5f5b51;
+  --color-faint: #8f8a7e;
+  --color-line: #e2dccd;
+  --color-safe: #0e6b54;
+  --color-safe-soft: #d9eee5;
+  --color-grow: #b86e05;
+  --color-grow-soft: #f7e7cc;
+  --color-good: #1b8a52;
+  --color-good-soft: #dcf1e4;
+  --color-warn: #b97700;
+  --color-warn-soft: #fbedd0;
+  --color-bad: #c23d2c;
+  --color-bad-soft: #f8ddd8;
+}

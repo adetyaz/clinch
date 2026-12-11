@@ -7,15 +7,17 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-hello_world = "BneHHhN7nSXgjZytQWLsi1TRY7xMz83FxpkKgoCb1n2d"
+clinch = "7k6ePvH6AFNQbBmrtKhF9SW8K52MUjRf1Q2G5pDxVhBn"
+
+[programs.devnet]
+clinch = "7k6ePvH6AFNQbBmrtKhF9SW8K52MUjRf1Q2G5pDxVhBn"
 
 [provider]
 cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-# The default 5s timeout is enough for Surfpool, but not for the slower validator
-# that `anchor test --validator legacy` starts, which warms up on first invoke.
-test = "npx vitest run --testTimeout=60000"
+# Unit tests + LiteSVM integration tests (programs/clinch/tests/flow.rs).
+test = "cargo test -p clinch"
 
 [hooks]

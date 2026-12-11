@@ -1,7 +1,3 @@
-// Here we export some useful types and functions for interacting with the Anchor program.
-import HelloWorldIDL from '../target/idl/hello_world.json'
-
-// Re-export the generated IDL and type
-export { HelloWorldIDL }
-
+// The generated program client (run `npm run anchor:setup` or `pnpm codama:js` after `anchor build`).
+// The app itself doesn't need it: the Clinch API builds every transaction.
 export * from './client/js'

@@ -1,0 +1,13 @@
+# Builds the Anchor IDL with plain cargo (no Anchor CLI needed).
+# `anchor build` produces the same file; use whichever is installed.
+[package]
+name = "idl-gen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+anchor-lang-idl = { version = "0.1.4", features = ["build"] }
+serde_json = "1"

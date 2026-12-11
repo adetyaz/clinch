@@ -1,16 +1,18 @@
 {
   "expo": {
-    "scheme": "expo-kit-anchor",
-    "userInterfaceStyle": "automatic",
-    "orientation": "default",
+    "scheme": "clinch",
+    "userInterfaceStyle": "light",
+    "orientation": "portrait",
     "web": {
       "output": "static"
     },
-    "name": "expo-kit-anchor",
-    "slug": "expo-kit-anchor",
+    "name": "Clinch",
+    "slug": "clinch",
     "android": {
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.expo_kit_anchor"
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "package": "com.clinch.app"
     },
     "plugins": [
       [
@@ -20,7 +22,15 @@
           "skipOnboarding": true
         }
       ],
-      "expo-router"
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#0e6b54"
+        }
+      ],
+      "expo-secure-store",
+      "expo-web-browser"
     ]
   }
 }
