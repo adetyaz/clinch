@@ -159,6 +159,8 @@ export interface SendResponse {
   signatures: string[]
   explorerUrls: string[]
   goalId?: string
+  /** Set when only some of the transactions landed (e.g. goal created, pick buys failed). */
+  warning?: string
 }
 
 export interface ActivityItem {

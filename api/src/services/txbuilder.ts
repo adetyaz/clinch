@@ -442,9 +442,19 @@ export async function send(wallet: string, buildId: string, signed: string[]): P
       const sig = e instanceof ChainTxError ? e.signature : null
       if (sig) await recordTx(sig, b.goalId ?? null, wallet, t.kind, 'failed', { summary: t.summary, error: String(e) }).catch(() => {})
       const name = programErrorName(String(e instanceof Error ? e.message : e))
-      // If an earlier tx in this build landed (e.g. the goal was created), keep its effects.
-      if (signatures.length > 0 && b.onConfirmed && b.txs[0]?.kind === 'create_goal') await b.onConfirmed(signatures).catch(() => {})
-      throw new UserError(name ? friendly(name) : 'Devnet is busy. Try again in a minute.', 502, name ?? 'send_failed')
+      const reason = name ? friendly(name) : 'Devnet is busy. Try again in a minute.'
+      // The goal was created and funded, only the pick buys failed: report success with a warning.
+      if (signatures.length > 0 && b.txs[0]?.kind === 'create_goal') {
+        if (b.onConfirmed) await b.onConfirmed(signatures).catch(() => {})
+        return {
+          signatures,
+          explorerUrls: signatures.map(explorerTx),
+          goalId: b.goalId,
+          warning: `Your goal is created and your deposit is in Safe, but buying your picks failed. ${reason} You can add picks from the goal screen.`,
+        }
+      }
+      if (t.kind === 'create_goal') throw new UserError(`Couldn't create the goal. Nothing was spent. ${name ? reason : ''}`.trim(), 502, name ?? 'send_failed')
+      throw new UserError(reason, 502, name ?? 'send_failed')
     }
   }
   if (b.onConfirmed) await b.onConfirmed(signatures)

@@ -2,176 +2,162 @@
 
 **Grow it. Clinch it.**
 
-Long Tail hackathon entry: CoinGecko API x Superteam, Seeker Mobile Apps track.
+Clinch is an Android app for saving toward a real goal, such as a trip, rent or a laptop. Part of your money stays safe and part grows in the market. A coach on your phone tells you when you fall behind. The moment you hit your goal, Clinch locks it in ("clinches" it), so a crash the next week can't take it away.
 
-**Deadline:** Dec 15, 23:59 UTC (00:59 Lagos on Dec 16)
-**Claim free CoinGecko Analyst key by:** Dec 12, 23:59 UTC
+Built for Long Tail (CoinGecko API x Superteam), Seeker Mobile Apps track. Runs on Solana devnet with test money.
+
+- **APK:** _link to GitHub release_
+- **Demo video:** _link_
+
+| Goals | Goal detail | Coach | Clinched |
+|---|---|---|---|
+| _screenshot_ | _screenshot_ | _screenshot_ | _screenshot_ |
 
 ---
 
-## 1. The idea in one line
+## How it works
 
-Save for something real (a trip, rent, a laptop) by keeping part of your money safe and letting the rest grow in the market, with a coach on your phone that keeps you on track and locks in your goal when you hit it.
+1. **Set a goal:** a name, an amount and a date. For example, "Zanzibar, $5,000, by August 1."
+2. **Each goal has two jars.**
+   - **Safe** holds USDC and doesn't move.
+   - **Grow** holds up to 5 tokens you pick from anything CoinGecko prices: SOL, tokenized gold, stock tokens, memecoins. Every pick shows a risk label.
+3. **The coach checks every 15 minutes.** It values each goal at live CoinGecko prices and compares it with where you should be by now.
+   - **Green:** on track.
+   - **Amber:** a little behind.
+   - **Red:** well behind.
+   - **Danger:** a pick crashes, its real liquidity drains, or sellers pile in.
+4. **When you fall behind, your phone buzzes with options that show the numbers.** For example: "You're $180 behind. Top up $180, push your date 3 weeks, or move $300 from SOL to Safe."
+5. **As the date gets close, the coach moves you toward Safe.** The share in Grow is capped by time left: 70% with more than a year to go, 0% in the last month.
+6. **Clinch.** When Safe plus Grow reaches the target, Clinch sells Grow (riskiest pick first) until Safe holds exactly the target. Anything above the target keeps growing.
+   - Example: goal $5,000, with $1,000 in Safe and $4,300 in Grow. Clinching moves $4,000 into Safe, so $5,000 is safe and $300 is still growing.
+7. **You sign every move in your wallet.** The one exception is auto-clinch. It's on by default and can be switched off per goal, and it can only move value inside the goal's own vault. Withdrawals always need your signature.
 
-## 2. The problem
+---
 
-- Money sitting in a bank or stablecoin doesn't grow.
-- Investing can grow it, but one bad week right before you need the money can wreck your plans, and nobody warns you.
-- Savings apps don't invest. Investing apps don't care about your deadline.
+## How CoinGecko API is used
 
-## 3. How it works
+CoinGecko data drives every decision in Clinch. The app never calls CoinGecko itself. It calls the Clinch backend, which holds the API key and caches responses to stay inside rate limits.
 
-1. **Set a goal.** Name, amount, date. Example: "Zanzibar, $5,000, by August 1."
-2. **Two jars per goal.**
-   - **Safe:** USDC. Doesn't move.
-   - **Grow:** a few tokens you pick (for example SOL, gold, a stock token like Apple). This is the part trying to beat a savings account.
-3. **The coach checks every day.**
-   - Green: on track. Amber: a bit behind. Red: off track.
-   - It also watches for danger: a Grow pick crashing or its liquidity draining.
-4. **When you fall behind, your phone buzzes with a plan.** Example: "You're $180 behind. SOL dropped 15% this week. Top up $180, push your date 3 weeks, or move $300 from SOL into Safe." Each option shows the numbers.
-5. **As the date gets closer, more moves into Safe**, so a crash the week before can't hurt you.
-6. **Clinch the goal (lock it).** The moment your total reaches the goal, the app moves exactly the goal amount into Safe. Your goal is protected, and anything above it stays in Grow.
-   - Example: goal $5,000, you have $1,000 Safe + $4,300 Grow = $5,300. Lock moves $4,000 of Grow into Safe. Now $5,000 is safe and $300 keeps growing.
-7. **You approve every move with one tap**, signed in your own wallet. The coach suggests. It never moves money on its own (unless you switch on auto-lock when you create the goal, see decisions below).
-
-## 4. Why it's a consumer app with an agent inside
-
-- The **app** is what you see: goals, progress, buttons.
-- The **coach** is the agent: it watches prices, projects where you'll land by the date, spots risky drops, and explains its suggestions in plain words with your numbers.
-- Decisions come from rules and math (reliable). An LLM only writes the explanation (friendly).
-
-## 5. Why it only makes sense on a phone
-
-- Push notifications when you fall behind or a pick crashes.
-- One-tap approval through the wallet (Mobile Wallet Adapter / Seeker Connect).
-- It's a habit app you check like your bank app.
-
-
-
-## 7. What was checked before choosing this (Dec 9 to 10)
-
-About 20 ideas were checked against existing products and Long Tail entries. Almost all were taken (rug alarms, token safety checks, pay with any token, token pets, token card battlers, weekend stock forecasts, DePIN trackers, carbon offsets, crypto education).
-
-Goal savings apps exist (Goalz, Fundory, AutoVault, Dily, Cashflow), but they keep money in stablecoins or yield. None found that:
-- invest part of the goal,
-- tell you when you've fallen behind and how to catch up,
-- move you to safety as the date nears,
-- lock in the goal when you hit it.
-
-## 8. Track rules (Seeker Mobile Apps)
-
-- Start from an official template: `npx solana-mobile@latest create` (Expo template).
-- Native Android only. PWAs and wrapped web apps are rejected.
-- Wallet flow must work when judges install the APK (connect and sign through MWA or Seeker Connect).
-- CoinGecko data must be core to the product and attributed wherever it's shown ("Data by CoinGecko").
-- No API key in the APK or the repo. Call CoinGecko through our own backend.
-- Works on devnet or mainnet.
-- No Seeker phone needed: an Android emulator with the Fake Wallet works.
-- Bonus: Seeker-specific features (SKR, Seeker Genesis Token) and being ready for the dApp Store.
-- Judges ask: does it only make sense on a phone, and does the wallet flow work from the APK?
-
-Submissions in each track (Dec 10): Seeker 83, Consumer 231, Trading 268, Analytics 309, AI Agents 354.
-
-Prizes (Seeker): 1st $3,000 USDC + 3 Seekers, 2nd $2,000 + 2 Seekers, 3rd $1,250 + 1 Seeker. 4th and 5th: 1 Seeker + API plan, no cash.
-
-## 9. What to submit
-
-- Public GitHub repo
-- Installable APK linked from the README (a GitHub release works)
-- Demo video, up to 3 minutes, showing the wallet flow (unlisted YouTube is fine)
-- README with: setup steps, `.env.example` with no real keys, "How CoinGecko API is used", "How Solana Mobile is used", 2 to 4 screenshots or GIFs
-- An X post is encouraged, not required
-
-## 10. Backend plan (proposal, to discuss)
-
-### Pieces
-
-| Piece | What it does |
+| What Clinch does | CoinGecko endpoint |
 |---|---|
-| **Mobile app** (Expo, from the Solana Mobile template) | Screens, wallet connect and signing (MWA), push notification handling |
-| **Backend API** (Node + TypeScript, small) | Holds the CoinGecko key, stores goals, runs the coach, sends push notifications, prepares swaps |
-| **Database** | Goals, deposits, what each goal holds, coach suggestions, push tokens |
-| **Coach worker** | Runs on a timer, checks every goal, decides if a nudge is needed |
-| **Solana program** (Anchor, small, optional) | Holds the Safe jar USDC for each goal with a date rule |
+| Live prices for every buy, sell, clinch and goal valuation. The backend co-signs each price into the Solana transaction. | `/simple/price` (with 24h change and `last_updated_at`) |
+| Browse tokens by category with price changes over 24h, 7d and 30d | `/coins/markets?category=…` |
+| Categories: Popular, Memecoins, Gold, Stocks, Real-world assets, DeFi, AI, Layer 1, Solana ecosystem. Resolved by name at runtime. | `/coins/categories/list` |
+| Search any token by name | `/search` |
+| Token detail, categories and Solana contract address | `/coins/{id}` |
+| **Real liquidity** of the token, used for risk labels and "liquidity drain" danger alerts | `/onchain/networks/solana/tokens/{address}/pools` |
+| **Sell pressure:** buys vs sells in the last hour on the top pool | `/onchain/networks/solana/pools/{pool}/trades` |
+| Holder concentration (top 10 holders' share), on plans that include it | `/onchain/networks/solana/tokens/{address}/top_holders` |
 
-### Backend jobs
+**Risk labels** (low, medium, high) combine price swings over 24h, 7d and 30d with market cap, real on-chain liquidity, holder spread and category. Memecoins and thin tokens are marked high risk, and the app warns before you add one: "This token's real liquidity is $40k. Big swings are likely."
 
-1. **CoinGecko proxy.** The app never sees the key. Backend calls CoinGecko and caches results for a minute or two so we stay inside rate limits.
-   - Prices: simple price, onchain token price
-   - Real-world assets (gold, stock tokens): RWA endpoints
-   - Danger signals: a token's top pools (liquidity), recent trades (sell pressure)
-2. **Goals.** Create, read, update. Each goal stores: name, amount, date, Grow picks, deposits, current holdings, status.
-3. **Coach (every 15 minutes).**
-   - Value each goal: Safe + Grow at live prices.
-   - Work out where it should be today on the path to the date.
-   - Green, amber or red.
-   - Check danger: big price drop, liquidity drain on a Grow pick.
-   - Check the safety schedule: is it time to move more into Safe?
-   - Check lock: has the goal been hit?
-   - If something needs action, build 2 or 3 options with numbers, then ask the LLM to write one short friendly message.
-4. **Push notifications.** Expo push service. The app registers its push token with the backend.
-5. **Moves between jars.** Backend gets the live CoinGecko price, signs it, and builds the `rebalance` transaction. The app shows it, the user signs in the wallet, the backend confirms it on-chain.
+**Danger alerts** fire on a 24h drop of 20% or more, liquidity falling by more than 30%, or sells above 3x buys (and at least $5k) in the last hour.
 
-### Where the money sits (decided: devnet, Dec 11)
+**If CoinGecko is slow or rate-limited,** the backend serves the last cached price and the app shows "Prices from 5 min ago". Danger alerts are skipped until prices are fresh, and no transaction is built on a stale price.
 
-Jupiter and real stock tokens don't exist on devnet, so the app runs its own small market on devnet:
+Every screen that shows CoinGecko data says "Data provided by CoinGecko" and links to coingecko.com.
 
-- **Test USDC:** our own devnet mint. The app has a "Get test USDC" button so judges can try it with the Fake Wallet.
-- **Mirror tokens:** devnet tokens that copy real assets (SOL, gold, Apple, Nvidia), priced at **live CoinGecko prices**.
-- **Goal vault program (Anchor):** one vault per goal holding both jars.
-  - `create_goal`: name, amount, date
-  - `deposit`: test USDC into Safe
-  - `rebalance`: move value between Safe and Grow. Buying a mirror token takes USDC and mints the token at the live price. Selling burns it and pays USDC back.
-  - `lock_goal`: move exactly the goal amount into Safe
-  - `withdraw`: after the date, or early with an extra confirm
-- **Prices:** the backend signs each price it gets from CoinGecko. The program only accepts prices signed by the backend's key and not older than a minute or two.
-- **Honest note for judges:** on devnet the backend is trusted for prices. On mainnet, swaps would go through Jupiter and prices through an oracle like Pyth. Say this in the README and the video.
+---
 
-### Stack (proposal)
+## How Solana Mobile is used
 
-- API: Node + Hono or Express, TypeScript
-- DB: Postgres (Supabase or Neon free tier) or SQLite to start
-- Scheduler: a cron inside the API process, or the host's cron
-- LLM for wording: Groq (free tier)
-- Push: Expo push notifications
-- Swaps: our own devnet program at CoinGecko prices (Jupiter on mainnet later)
-- Hosting: Railway, Fly.io or Render (needs a long-running process for the cron)
-- Program: Anchor, devnet
+- **Built on the official template.** The first commit in this repo is the untouched `expo-kit-anchor` template from `npx solana-mobile@latest create`. Everything after it is Clinch.
+- **Mobile Wallet Adapter** (`@wallet-ui/react-native-kit`):
+  - `connect` to connect the wallet.
+  - `signMessage` for Sign-In With Solana. You sign a short message once and the backend verifies the Ed25519 signature. Nothing is spent.
+  - `signTransactions` for every money move: get test USDC, create a goal, deposit, buy a pick, move to Safe, clinch, withdraw, change settings.
+- **Native Android only.** Expo dev client and release APK, with Android push notifications (Expo push and FCM) for coach alerts, plus haptics on confirm.
+- **No SOL needed.** The backend pays fees and rent on devnet, so a fresh Fake Wallet can run the whole flow.
+- **Tested with the Fake Wallet** on an Android emulator, from APK install to clinch.
 
-## 11. Decisions
+### Signing flow
 
-Decided:
-- **Network:** devnet, with our own test USDC and mirror tokens priced by CoinGecko (Dec 11).
-- **Where the money sits:** in the goal vault program (both jars).
-- **Auto-lock:** ON by default, can be switched off per goal (Dec 11).
-  - How it works safely: when the coach sees the goal is hit, the backend calls `lock_goal`. The program only lets that call move value *inside the goal's own vault* (Grow to Safe). It can never send money out. Withdrawals always need the user's signature.
-- **Grow tokens:** no fixed list (Dec 11). Any token CoinGecko prices can be a Grow pick.
-  - The user browses by CoinGecko category: Memecoins, Real-world assets (gold, stocks), DeFi, AI, Layer 1s and more, or searches by name.
-  - The program creates a mirror token for a CoinGecko ID the first time someone picks it.
-  - Every pick gets a risk label from CoinGecko data (price swings, real liquidity, holder spread). Memecoins and thin tokens are marked high risk and the coach warns before they go in.
-  - Devnet mirror market has unlimited liquidity, so the coach uses the **real** token's liquidity from CoinGecko on-chain data to warn when a real sale that size would be hard.
+1. The app asks the backend to build a move (`/tx/build`).
+2. The backend fetches a fresh CoinGecko price, builds the transaction, and signs it as the fee payer and price authority.
+3. The wallet signs it through MWA.
+4. The app sends it back (`/tx/send`). The backend checks the message wasn't changed, sends it to devnet and confirms it.
+5. The app shows the new numbers and a link to the transaction on Solana Explorer.
 
-- **Name:** Clinch. Tagline "Grow it. Clinch it." (Dec 11). Locking the goal is called "clinching" it.
-  - Checked: no app or token called Clinch. Nearest is Clinc, an old savings app (2016), different spelling.
-  - Rejected: Lockin (an app "Lock your money to your goals", a crypto profit-lock advice tool, and a Solana memecoin), Nugget (Nuggets MFB, a Nigerian bank), Hoard (crypto app and Solana token), Ingot, Aurade, Tradeau, Gildex, Goalpost.
+Quotes are valid for about 2 minutes. If the wallet takes longer, the app says "Price changed" and gets a fresh quote.
 
-## 12. Must have vs. cut if short
+---
 
-**Must have**
-- Create a goal
-- Two jars with live CoinGecko prices
-- Green, amber, red status with the gap in dollars
-- Coach check with plain-language options
-- One-tap approve and sign
-- Push notification when behind or a pick crashes
-- Lock the goal
+## Architecture
 
-**Cut if short on time**
-- Automatic move to Safe as the date nears (show as a suggestion instead)
-- Monthly auto top-ups
-- More than one goal
-- SKR or Genesis Token extras
+```
+Android app (Expo)  ──HTTPS──▶  Clinch API (Node, Hono)  ──▶  CoinGecko API
+   │  MWA                            │   coach (cron, every 15 min)
+   ▼                                 │   Postgres, Expo push, Groq (wording only)
+ Wallet                              ▼
+                              Solana devnet: Clinch program (Anchor)
+```
 
-## 13. Housekeeping
+### Solana program (`app/anchor/programs/clinch`)
 
-- Never commit `.env` files or keys.
+One vault per goal holds both jars. The program mints its own **test USDC**, plus a **mirror token** for each CoinGecko ID the first time someone picks it, priced at the live CoinGecko price.
+
+| Instruction | What it does |
+|---|---|
+| `faucet` | 1,000 test USDC per wallet, with a cooldown |
+| `register_mirror` | Creates the mirror mint for a CoinGecko ID |
+| `create_goal`, `deposit` | Creates the goal vault (Safe) and adds USDC |
+| `rebalance` | Buys a pick (burns Safe USDC, mints the mirror) or sells one (burns the mirror, mints USDC into Safe) at a co-signed price |
+| `clinch` | Sells picks in order until Safe equals the target, then marks the goal clinched. Needs the owner's signature unless auto-clinch is on. |
+| `set_auto_clinch`, `extend_deadline` | Goal settings |
+| `withdraw`, `close_goal` | After the date, or early with an extra confirm. Grow must be empty first. |
+
+**Price checks:** every priced instruction must be signed by the backend's price authority key. The program rejects a price of zero, a price older than 2 minutes, and a timestamp in the future. A clinched goal can never drop below its target in Safe.
+
+**Honest note on prices:** on devnet the backend is trusted for prices: it signs live CoinGecko prices, and the program checks the signature and age. On mainnet, swaps would go through Jupiter and prices through an oracle such as Pyth.
+
+### Coach (`api/src/coach`)
+
+Rules make the decisions and an LLM only writes the wording.
+
+- **Status:** compares the goal's value with a straight-line path from its start to the target by the date.
+- **Options:** top up, extend the date, move a pick to Safe, or clinch. Each comes with dollar amounts.
+- **Wording:** Groq can reword the template message only if every number survives and the text stays under 40 words. Otherwise the template is used.
+- **Pushes:** at most one per goal every 6 hours. Danger, clinched and goal-hit alerts go out immediately. If push is off, the same message shows as a banner on the goal screen.
+
+---
+
+## Repo layout
+
+```
+app/                    Expo app (from the Solana Mobile template)
+  src/app/              screens (expo-router)
+  anchor/programs/clinch  Anchor program, unit tests and LiteSVM integration tests
+api/                    Backend: Hono, Postgres, coach, CoinGecko client, tx builder
+SETUP.md                Full setup and deploy steps
+.env.example            Points to api/.env.example and app/.env.example
+```
+
+## Run it locally
+
+Full steps are in [SETUP.md](SETUP.md). In short:
+
+```bash
+# Program (Linux or WSL with the Anchor toolchain)
+cd app/anchor && anchor build && cargo test -p clinch && anchor deploy --provider.cluster devnet
+
+# Backend
+cd api && cp .env.example .env    # fill in the keys
+pnpm install && pnpm db:migrate && pnpm setup:devnet && pnpm dev
+
+# App (Android emulator with the Fake Wallet installed)
+cd app && cp .env.example .env
+pnpm install && pnpm android
+```
+
+Tests: `cd api && pnpm test` (coach rules, price maths, auth, program encoding) and `cd app/anchor && cargo test -p clinch` (program maths and the full on-chain flow).
+
+## Security
+
+- The CoinGecko key, the price authority key and every other secret live only in the backend's environment. None of them are in the app, the APK or this repo.
+- The price authority key is separate from the admin key.
+- `.env` files are git-ignored. Only `.env.example` files with variable names are committed.
+- The release APK bundle is searched for key strings before each release.
+
+## Data
+
+Data provided by [CoinGecko](https://www.coingecko.com/en/api).

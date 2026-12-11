@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Pressable, Switch, Text, View } from 'react-native'
+import { Alert, Pressable, Switch, Text, View } from 'react-native'
 import { TokenPicker } from '../../components/token-picker'
 import { Button, Card, CoinGeckoAttribution, ErrorText, Field, JarBar, Legend, RiskPill, Row, Screen, TestMoneyNote } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -73,7 +73,13 @@ export default function NewGoal() {
         depositUsd,
         picks: grow > 0 ? picks.map((p) => ({ coingeckoId: p.id, usd: perPick })) : [],
       },
-      { onSuccess: (r) => r.goalId && router.replace(`/goals/${r.goalId}`) },
+      {
+        onSuccess: (r) => {
+          if (!r.goalId) return
+          router.replace(`/goals/${r.goalId}`)
+          if (r.warning) Alert.alert('Goal created', r.warning)
+        },
+      },
     )
   }
 

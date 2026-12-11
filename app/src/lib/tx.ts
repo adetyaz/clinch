@@ -33,7 +33,7 @@ function waitForForeground(): Promise<void> {
 
 export function friendlyTxError(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e)
-  if (/cancel|declin|reject|denied|-3\b|user/i.test(msg) && !(e instanceof ApiError)) return 'Nothing changed. You cancelled in your wallet.'
+  if (/cancel|declin|reject|denied|not.?signed|-3\b/i.test(msg) && !(e instanceof ApiError)) return 'Nothing changed. You cancelled in your wallet.'
   if (/StalePrice|price changed|expired/i.test(msg)) return 'Price changed. Get a new quote and try again.'
   if (/FaucetCooldown/i.test(msg)) return 'You can claim test USDC again later.'
   if (/InsufficientSafe/i.test(msg)) return 'Not enough in Safe for that.'
