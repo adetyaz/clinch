@@ -17,7 +17,7 @@ const schema = z.object({
   PRICE_AUTHORITY_SECRET: z.string().min(10),
 
   GROQ_API_KEY: z.string().optional(),
-  GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
 
   EXPO_ACCESS_TOKEN: z.string().optional(),
   JWT_SECRET: z.string().min(32),

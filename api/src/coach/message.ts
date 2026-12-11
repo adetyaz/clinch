@@ -131,12 +131,14 @@ export function groqWording(apiKey: string | undefined, model: string): Wording 
           body: JSON.stringify({
             model,
             temperature: 0.4,
-            max_tokens: 120,
+            // gpt-oss models think before answering; leave room for that, and keep the thinking short.
+            max_tokens: 400,
+            ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
             messages: [
               {
                 role: 'system',
                 content:
-                  'You write push notifications for a savings app. Write one short, friendly message under 40 words. Use these numbers exactly. No advice beyond these options. No emojis. Plain words.',
+                  'You write push notifications for a savings app. Write one short, friendly message under 40 words. Use these numbers exactly. No advice beyond these options. No emojis. Plain words. Reply with the message only.',
               },
               { role: 'user', content: `Goal: ${goalName}\nFacts: ${m.body}` },
             ],
