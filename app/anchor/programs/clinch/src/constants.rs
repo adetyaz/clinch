@@ -21,30 +21,29 @@ pub const FAUCET_SEED: &[u8] = b"faucet";
 
 /// Test USDC has 6 decimals, like real USDC.
 #[constant]
-pub const USDC_DECIMALS: u8 = 6;
+pub const USDC_DECIMALS: u8 = 6u8;
 
 /// Prices are USD per one whole token, scaled by 10^12.
 /// $1 = 1_000_000_000_000. $0.00001 (a memecoin) = 10_000_000.
 #[constant]
-pub const PRICE_SCALE: u64 = 1_000_000_000_000;
+pub const PRICE_SCALE: u64 = 1_000_000_000_000u64;
 
 /// A co-signed price older than this is rejected.
 #[constant]
-pub const MAX_PRICE_AGE_SECS: i64 = 120;
+pub const MAX_PRICE_AGE_SECS: i64 = 120i64;
 
 /// A price timestamp this far in the future is rejected (clock skew allowance).
 #[constant]
-pub const MAX_PRICE_SKEW_SECS: i64 = 30;
+pub const MAX_PRICE_SKEW_SECS: i64 = 30i64;
 
-#[constant]
+// usize constants can't be exported to the IDL (`#[constant]` doesn't support usize),
+// so these stay program-only. The API enforces the same limits (5 picks, 32-char names).
 pub const MAX_PICKS: usize = 5;
-#[constant]
 pub const MAX_NAME_LEN: usize = 32;
-#[constant]
 pub const MAX_COINGECKO_ID_LEN: usize = 64;
 #[constant]
-pub const MAX_MIRROR_DECIMALS: u8 = 9;
+pub const MAX_MIRROR_DECIMALS: u8 = 9u8;
 
 /// Smallest goal target: $10.
 #[constant]
-pub const MIN_TARGET: u64 = 10_000_000;
+pub const MIN_TARGET: u64 = 10_000_000u64;

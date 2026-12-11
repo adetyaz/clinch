@@ -1,4 +1,5 @@
 [toolchain]
-channel = "1.89.0"
-components = ["rustfmt","clippy"]
-profile = "minimal"
+# Host Rust for the IDL build and the LiteSVM tests. The template pinned 1.89.0, but
+# litesvm 0.18 (agave 4.3) needs rustc >= 1.97. The on-chain program is compiled by
+# Solana's platform-tools, which bring their own compiler, so this pin doesn't affect it.
+channel = "stable"
