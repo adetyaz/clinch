@@ -13,10 +13,11 @@ export default function Withdraw() {
   const tx = useTx([['goals'], ['goals', id], ['me'], ['activity']])
   const sell = useTx([['goals'], ['goals', id], ['activity']])
   const [confirmEarly, setConfirmEarly] = useState(false)
+  const [now] = useState(() => Date.now())
   const g = q.data
   if (!g) return <Screen title="Withdraw" back>{null}</Screen>
 
-  const early = new Date(g.deadline).getTime() > Date.now()
+  const early = new Date(g.deadline).getTime() > now
   const hasGrow = g.picks.length > 0
 
   if (tx.isSuccess) {

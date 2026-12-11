@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Text, View } from 'react-native'
+import { Text } from 'react-native'
 import { Button, Card, ErrorText, Screen, TestMoneyNote } from '../components/ui'
 import { api } from '../lib/api'
 import { usd } from '../lib/format'

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, Easing, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../../../components/ui'
@@ -13,8 +13,8 @@ export default function Clinched() {
   const insets = useSafeAreaInsets()
   const q = useQuery({ queryKey: ['goals', id], queryFn: () => api.goal(id) })
   const g = q.data
-  const scale = useRef(new Animated.Value(0.6)).current
-  const fade = useRef(new Animated.Value(0)).current
+  const [scale] = useState(() => new Animated.Value(0.6))
+  const [fade] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)

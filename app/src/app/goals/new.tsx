@@ -33,11 +33,12 @@ export default function NewGoal() {
   const [autoClinch, setAutoClinch] = useState(true)
   const [picks, setPicks] = useState<TokenDto[]>([])
   const [touched, setTouched] = useState(false)
+  const [now] = useState(() => Date.now())
 
   const me = useQuery({ queryKey: ['me'], queryFn: api.me })
   const tx = useTx()
 
-  const deadline = useMemo(() => new Date(Date.now() + days * DAY), [days])
+  const deadline = useMemo(() => new Date(now + days * DAY), [now, days])
   const cap = growCapPct(days)
   const grow = growPct ?? cap
   const targetUsd = parseMoney(target)

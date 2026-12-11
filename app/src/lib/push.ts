@@ -2,6 +2,7 @@
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
+import { AndroidImportance } from 'expo-notifications'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
@@ -22,7 +23,7 @@ async function register(): Promise<PushState> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('coach', {
       name: 'Coach',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
     })
   }
   const current = await Notifications.getPermissionsAsync()

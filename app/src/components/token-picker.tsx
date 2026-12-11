@@ -1,8 +1,7 @@
 /** Browse CoinGecko categories or search, with price, 24h change and risk label. */
 import { useQuery } from '@tanstack/react-query'
-import { Image } from 'react-native'
 import { useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { api } from '../lib/api'
 import type { TokenDto } from '../lib/api-types'
 import { pct, price } from '../lib/format'
