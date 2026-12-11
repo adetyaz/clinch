@@ -210,9 +210,14 @@ interface TradesResponse {
 }
 
 /** Buy and sell USD volume on a pool in the last hour. */
-export async function poolFlow1h(poolAddress: string) {
-  return cached(`flow:${poolAddress}`, 5 * 60_000, async () => {
-    const r = await cgGet<TradesResponse>(`/onchain/networks/solana/pools/${poolAddress}/trades`)
+/**
+ * Buys and sells of `tokenAddress` in the last hour on one pool. `token` makes buy/sell
+ * relative to our token; the default is the pool's base token, which flips them when
+ * our token is the quote side (e.g. a "SOL / WIF" pool).
+ */
+export async function poolFlow1h(poolAddress: string, tokenAddress: string) {
+  return cached(`flow:${poolAddress}:${tokenAddress}`, 5 * 60_000, async () => {
+    const r = await cgGet<TradesResponse>(`/onchain/networks/solana/pools/${poolAddress}/trades`, { token: tokenAddress })
     const since = Date.now() - 3_600_000
     let buys = 0
     let sells = 0

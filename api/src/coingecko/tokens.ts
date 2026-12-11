@@ -175,7 +175,7 @@ export async function dangerSignals(id: string): Promise<{ liquidityUsd: number 
     const pools = (await solanaPools(addr)).value
     const top = pools[0]
     if (!top) return { liquidityUsd: null, sells1hUsd: null, buys1hUsd: null }
-    const flow = await poolFlow1h(top.address).then((r) => r.value).catch(() => null)
+    const flow = await poolFlow1h(top.address, addr).then((r) => r.value).catch(() => null)
     return { liquidityUsd: top.reserveUsd, sells1hUsd: flow?.sells ?? null, buys1hUsd: flow?.buys ?? null }
   } catch {
     return { liquidityUsd: null, sells1hUsd: null, buys1hUsd: null }

@@ -111,6 +111,28 @@ export async function sendAsAuthority(instructions: Instruction[], opts: { compu
   return sendWire(built.base64)
 }
 
+// ------------------------------------------------------------------ simulating
+
+export interface SimResult {
+  ok: boolean
+  /** Raw runtime error, e.g. {"InstructionError":[1,{"Custom":6017}]} or "InsufficientFundsForFee". */
+  err: string | null
+  logs: string[]
+}
+
+/**
+ * Dry-run a partly signed transaction before the wallet sees it, so a move that
+ * would fail on-chain is reported up front instead of after the user signs.
+ * Signatures aren't checked (the owner hasn't signed yet).
+ */
+export async function simulate(base64: Base64EncodedWireTransaction): Promise<SimResult> {
+  const { value } = await rpc()
+    .simulateTransaction(base64, { encoding: 'base64', sigVerify: false, replaceRecentBlockhash: false, commitment: 'confirmed' })
+    .send()
+  const err = value.err ? JSON.stringify(value.err, (_, v) => (typeof v === 'bigint' ? v.toString() : v)) : null
+  return { ok: !err, err, logs: [...(value.logs ?? [])] }
+}
+
 // ------------------------------------------------------------------ sending
 
 const txDecoder = getTransactionDecoder()

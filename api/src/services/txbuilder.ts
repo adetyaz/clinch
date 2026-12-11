@@ -3,7 +3,7 @@
  * priced moves, co-signs the CoinGecko price. The wallet adds the owner's
  * signature; /tx/send checks the message is unchanged, then sends.
  */
-import type { Address, Instruction } from '@solana/kit'
+import type { Address, Base64EncodedWireTransaction, Instruction } from '@solana/kit'
 import { simplePrices } from '../coingecko/client'
 import { coin } from '../coingecko/client'
 import { riskLabel } from '../coach/risk'
@@ -18,7 +18,9 @@ import {
   newBuildId,
   programErrorName,
   sendWire,
+  simulate,
   type Built,
+  type SimResult,
 } from '../solana/chain'
 import { ataAddress, faucetPda, goalPda, growPda, safePda } from '../solana/pdas'
 import {
@@ -391,6 +393,10 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
   }
 
   const buildId = newBuildId()
+  // Simulate before the wallet is asked to sign. Only the first transaction: later ones
+  // in a build (e.g. pick buys after create_goal) depend on it landing first.
+  if (txs[0]) await preflight(txs[0].base64)
+
   builds.set(buildId, { wallet, goalId, txs, expiresAt, createdAt: Date.now(), onConfirmed })
   return { buildId, txs: txs.map((t) => ({ tx: t.base64, description: t.description })), expiresAt, goalId, summary }
 }
@@ -463,6 +469,24 @@ export async function send(wallet: string, buildId: string, signed: string[]): P
   }
   if (b.onConfirmed) await b.onConfirmed(signatures)
   return { signatures, explorerUrls: signatures.map(explorerTx), goalId: b.goalId }
+}
+
+async function preflight(base64: Base64EncodedWireTransaction) {
+  let sim: SimResult
+  try {
+    sim = await simulate(base64)
+  } catch (e) {
+    // The RPC couldn't simulate (network). Don't block the move; the send step still checks.
+    console.warn('simulate failed, continuing:', e instanceof Error ? e.message : e)
+    return
+  }
+  if (sim.ok) return
+  const name = programErrorName(sim.err ?? '')
+  if (name) throw new UserError(friendly(name), 400, name)
+  console.warn('simulation failed:', sim.err, sim.logs.slice(-8).join('\n'))
+  if (/InsufficientFundsForFee|InsufficientFundsForRent|AccountNotFound/.test(sim.err ?? ''))
+    throw new UserError("Clinch's devnet fee account is low on SOL. Try again later. Nothing was spent.", 503, 'fee_payer_empty')
+  throw new UserError("This move would fail on devnet right now. Nothing was spent.", 400, 'simulation_failed')
 }
 
 export async function recordTx(sig: string, goalId: string | null, wallet: string | null, kind: string, status: string, detail: object) {
