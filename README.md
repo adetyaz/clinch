@@ -67,8 +67,8 @@ Every screen that shows CoinGecko data says "Data provided by CoinGecko" and lin
   - `signMessage` for Sign-In With Solana. You sign a short message once and the backend verifies the Ed25519 signature. Nothing is spent.
   - `signTransactions` for every money move: get test USDC, create a goal, deposit, buy a pick, move to Safe, clinch, withdraw, change settings.
 - **Native Android only.** Expo dev client and release APK, with Android push notifications (Expo push and FCM) for coach alerts, plus haptics on confirm.
-- **No SOL needed.** The backend pays fees and rent on devnet, so a fresh Fake Wallet can run the whole flow.
-- **Tested with the Fake Wallet** on an Android emulator, from APK install to clinch.
+- **No SOL needed.** The backend pays fees and rent on devnet, so a fresh wallet can run the whole flow.
+- **Any MWA wallet works:** Seed Vault on Seeker, or Phantom and Solflare on any Android phone.
 
 ### Signing flow
 
@@ -128,13 +128,13 @@ app/                    Expo app (from the Solana Mobile template)
   src/app/              screens (expo-router)
   anchor/programs/clinch  Anchor program, unit tests and LiteSVM integration tests
 api/                    Backend: Hono, Postgres, coach, CoinGecko client, tx builder
-SETUP.md                Full setup and deploy steps
+website/                Landing page
 .env.example            Points to api/.env.example and app/.env.example
 ```
 
 ## Run it locally
 
-Full steps are in [SETUP.md](SETUP.md). In short:
+In short:
 
 ```bash
 # Program (Linux or WSL with the Anchor toolchain)
@@ -144,7 +144,7 @@ cd app/anchor && anchor build && cargo test -p clinch && anchor deploy --provide
 cd api && cp .env.example .env    # fill in the keys
 pnpm install && pnpm db:migrate && pnpm setup:devnet && pnpm dev
 
-# App (Android emulator with the Fake Wallet installed)
+# App (Android emulator or phone with an MWA wallet such as Phantom or Solflare, set to devnet)
 cd app && cp .env.example .env
 pnpm install && pnpm android
 ```

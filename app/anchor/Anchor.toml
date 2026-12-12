@@ -1,6 +1,7 @@
 [toolchain]
 package_manager = "pnpm"
-solana_version = "3.1.10"
+anchor_version = "1.2.1"
+solana_version = "4.1.2"
 
 [features]
 resolution = true

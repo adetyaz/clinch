@@ -1,0 +1,356 @@
+/* Design tokens and shared pieces */
+:root {
+	--ink: #0c0c0d;
+	--s1: #f4f4f1;
+	--s2: #e9e9e5;
+	--muted: #6b6b65;
+	--faint: #9c9c95;
+	--safe: #0e6b54;
+	--safe-soft: #d9eee5;
+	--safe-deep: #0a4a3a;
+	--grow: #b86e05;
+	--grow-soft: #f7e7cc;
+	--grow-deep: #7d4c04;
+	--bad: #c23d2c;
+	--bad-soft: #f8ddd8;
+	--good: #1b8a52;
+	--good-soft: #dcf1e4;
+	--mono: 'DM Mono', ui-monospace, Menlo, monospace;
+	--stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+}
+
+html {
+	background: #eceae6;
+}
+
+body {
+	font-family: Outfit, system-ui, sans-serif;
+	color: var(--ink);
+	-webkit-font-smoothing: antialiased;
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+}
+
+svg {
+	display: block;
+	flex: none;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* ---------- page shell ---------- */
+.site {
+	min-height: 100vh;
+	min-height: 100dvh;
+	background: linear-gradient(180deg, #e8e6e1, #f3f2ef 30%, #eceae6);
+	padding: 0 56px;
+}
+
+.shell {
+	max-width: 1240px;
+	margin: 0 auto;
+}
+
+/* ---------- shared bits ---------- */
+.mono {
+	font-family: var(--mono);
+	font-size: 11px;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
+}
+
+.num {
+	font-weight: 800;
+	letter-spacing: -0.035em;
+	line-height: 1;
+}
+
+.num small {
+	font-size: 0.5em;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	opacity: 0.45;
+}
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	font-size: 12px;
+	font-weight: 600;
+	padding: 4px 10px;
+	border-radius: 99px;
+	white-space: nowrap;
+	flex: none;
+}
+
+.p-good {
+	background: var(--good-soft);
+	color: var(--good);
+}
+
+.card {
+	background: var(--s1);
+	border-radius: 28px;
+	padding: 18px;
+}
+
+.jar {
+	height: 12px;
+	border-radius: 99px;
+	background: rgba(12, 12, 13, 0.09);
+	display: flex;
+	overflow: hidden;
+}
+
+.jar .sf {
+	background: var(--safe);
+}
+
+.jar .gw {
+	background: var(--grow);
+}
+
+.c-safe {
+	color: var(--safe);
+}
+
+.c-grow {
+	color: var(--grow);
+}
+
+.c-muted {
+	color: var(--muted);
+}
+
+.app {
+	border-radius: 27%;
+	display: grid;
+	place-items: center;
+	background: var(--ink);
+	color: #fff;
+	flex: none;
+}
+
+.app svg {
+	width: 66%;
+	height: 66%;
+}
+
+.btn {
+	height: 56px;
+	border-radius: 99px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	font-weight: 600;
+	font-size: 16px;
+	background: var(--ink);
+	color: #fff;
+	text-align: center;
+	flex: none;
+}
+
+.btn.wh {
+	background: #fff;
+	color: var(--ink);
+}
+
+.eyebrow {
+	font-family: var(--mono);
+	font-size: 12px;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--muted);
+	display: inline-flex;
+	gap: 9px;
+	align-items: center;
+	margin-bottom: 18px;
+}
+
+.eyebrow::before {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--ink);
+}
+
+.cta {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.fine {
+	font-size: 13.5px;
+	color: var(--faint);
+	margin-top: 18px;
+}
+
+.blk {
+	padding-top: 88px;
+}
+
+.blk h2 {
+	font-size: 52px;
+	font-weight: 600;
+	letter-spacing: -0.04em;
+	line-height: 1;
+	max-width: 680px;
+}
+
+/* CoinGecko attribution links */
+.cg-link {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	border-radius: 4px;
+}
+
+.cg-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+
+/* ---------- download buttons ---------- */
+.dl {
+	background: var(--ink);
+	color: #fff;
+	border-radius: 99px;
+	padding: 12px 20px;
+	font-weight: 600;
+	font-size: 15px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		scale 160ms var(--ease-out),
+		background-color 150ms ease-out;
+}
+
+.dl svg {
+	width: 17px;
+	height: 17px;
+}
+
+.dl.lg {
+	padding: 18px 28px;
+	font-size: 17px;
+}
+
+.dl.wh {
+	background: #fff;
+	color: var(--ink);
+}
+
+.dl.line {
+	background: none;
+	box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4);
+}
+
+.dl:active {
+	scale: 0.96;
+}
+
+.dl:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+}
+
+.dl.on-dark:focus-visible {
+	outline-color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.dl:hover {
+		background: #2a2a2d;
+	}
+
+	.dl.wh:hover {
+		background: #f1f1ee;
+	}
+
+	.dl.line:hover {
+		background: rgba(255, 255, 255, 0.1);
+	}
+}
+
+/* ---------- motion helpers ---------- */
+/* `.pre` is added for one frame before a scroll-in transition, so the start state applies without animating. */
+.pre *,
+.pre *::before {
+	transition: none !important;
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes rise2 {
+	from {
+		opacity: 0;
+		translate: 0 40px;
+	}
+}
+
+@keyframes drop {
+	from {
+		opacity: 0;
+		translate: 0 -12px;
+		scale: 0.96;
+	}
+}
+
+@keyframes fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@media (max-width: 1020px) {
+	.site {
+		padding: 0 20px;
+	}
+
+	.blk h2 {
+		font-size: 38px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dl:active {
+		scale: 1;
+	}
+}

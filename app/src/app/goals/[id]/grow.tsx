@@ -3,18 +3,26 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { TokenPicker } from '../../../components/token-picker'
 import {
+  AfterCard,
+  Appear,
   Button,
   Card,
+  COLOR,
   CoinGeckoAttribution,
+  ErrorState,
   ErrorText,
   Field,
+  Icon,
+  Label,
   Loading,
-  RiskPill,
-  Row,
+  QueryError,
+  RiskDot,
   Screen,
+  T,
+  WarnText,
 } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import type { TokenDto } from '../../../lib/api-types'
@@ -34,8 +42,12 @@ export default function AddToGrow() {
 
   if (!g) {
     return (
-      <Screen title="Add to Grow" back>
-        {goal.error ? <ErrorText error={goal.error.message} /> : <Loading label="Loading goal" />}
+      <Screen back scroll={false}>
+        {goal.error ? (
+          <QueryError error={goal.error} onRetry={() => void goal.refetch()} />
+        ) : (
+          <Loading label="Loading goal" />
+        )}
       </Screen>
     )
   }
@@ -58,8 +70,14 @@ export default function AddToGrow() {
 
   if (g.status === 'withdrawn') {
     return (
-      <Screen title="Add to Grow" back>
-        <Text className="text-muted">This goal has been withdrawn.</Text>
+      <Screen back scroll={false}>
+        <ErrorState
+          kind="missing"
+          title="This goal has been withdrawn."
+          body="Its money is back in your wallet, so there is nothing left to grow."
+          action="Back to goal"
+          onAction={() => router.back()}
+        />
       </Screen>
     )
   }
@@ -68,6 +86,7 @@ export default function AddToGrow() {
     return (
       <Screen
         title="Add to Grow"
+        subtitle={g.name}
         back
         footer={
           <Button
@@ -77,10 +96,10 @@ export default function AddToGrow() {
           />
         }
       >
-        <Text className="text-muted leading-6">
+        <T className="text-muted text-[15px] leading-6 -mt-2">
           Pick something new, or tap one you already hold to buy more. The money comes from Safe. Up to 5 picks per
           goal.
-        </Text>
+        </T>
         <TokenPicker selected={picks} onChange={setPicks} held={held} />
       </Screen>
     )
@@ -89,18 +108,30 @@ export default function AddToGrow() {
   const done = tx.data
   if (done) {
     return (
-      <Screen title="Added to Grow" footer={<Button label="Back to goal" onPress={() => router.back()} />}>
-        <Card className="gap-3 items-start">
-          <Text className="text-2xl font-black text-good">
+      <Screen
+        title="Added to Grow"
+        footer={
+          <Appear>
+            <Button label="Back to goal" onPress={() => router.back()} />
+          </Appear>
+        }
+      >
+        <Appear className="gap-4 pt-2">
+          <View className="h-14 w-14 rounded-full bg-grow-soft items-center justify-center">
+            <Icon name="check" size={24} color={COLOR.grow} />
+          </View>
+          <T w={800} className="text-[26px] leading-[30px] tracking-[-0.6px]">
             Moved {usd(perPick * picks.length, { cents: true })} from Safe into{' '}
             {picks.map((p) => p.symbol.toUpperCase()).join(', ')}.
-          </Text>
+          </T>
           {done.explorerUrls.map((u, i) => (
-            <Text key={u} className="text-muted underline" onPress={() => void openBrowserAsync(u)}>
-              View transaction {done.explorerUrls.length > 1 ? i + 1 : ''} on Explorer
-            </Text>
+            <Pressable key={u} onPress={() => void openBrowserAsync(u)} accessibilityRole="link" hitSlop={6}>
+              <T className="text-muted underline">
+                View transaction {done.explorerUrls.length > 1 ? `${i + 1} ` : ''}on Explorer
+              </T>
+            </Pressable>
           ))}
-        </Card>
+        </Appear>
       </Screen>
     )
   }
@@ -108,6 +139,7 @@ export default function AddToGrow() {
   return (
     <Screen
       title="How much?"
+      subtitle={g.name}
       back
       onBack={() => setStep(1)}
       footer={
@@ -136,36 +168,47 @@ export default function AddToGrow() {
         error={amountError}
       />
 
-      <Card className="gap-1">
+      <Card tone="grow" className="gap-1">
+        <View className="flex-row justify-between items-center mb-1">
+          <Label className="text-grow-deep">Into Grow</Label>
+          <T className="text-grow-deep text-[13px]">Split evenly</T>
+        </View>
         {picks.map((p) => (
-          <View key={p.id} className="flex-row items-center justify-between py-1">
-            <View className="flex-row items-center gap-2">
-              <Text className="font-bold text-ink">{p.symbol.toUpperCase()}</Text>
-              <RiskPill risk={p.risk.label} />
+          <View key={p.id} className="flex-row items-center justify-between py-2">
+            <View className="gap-1">
+              <T w={700} className="text-grow-deep">
+                {p.symbol.toUpperCase()}
+              </T>
+              <RiskDot risk={p.risk.label} />
             </View>
             <View className="items-end">
-              <Text className="font-semibold text-ink">{usd(perPick, { cents: true })}</Text>
-              <Text className="text-xs text-muted">@ {price(p.price)}</Text>
+              <T w={600} className="text-grow-deep">
+                {usd(perPick, { cents: true })}
+              </T>
+              <T className="text-grow-deep text-xs opacity-75">@ {price(p.price)}</T>
             </View>
           </View>
         ))}
-        <View className="h-px bg-line my-2" />
-        <Row left="Safe after" right={usd(Math.max(0, g.safeUsd - perPick * picks.length), { cents: true })} />
-        <Row left="Grow after (about)" right={usd(g.growUsd + perPick * picks.length, { cents: true })} />
-        <Text className="text-faint text-xs mt-2">
-          Bought at the live CoinGecko price. The quote holds for 2 minutes.
-        </Text>
-        <CoinGeckoAttribution />
       </Card>
 
+      <AfterCard
+        safeBefore={g.safeUsd}
+        growBefore={g.growUsd}
+        safeAfter={Math.max(0, g.safeUsd - perPick * picks.length)}
+        growAfter={g.growUsd + perPick * picks.length}
+        target={g.targetUsd}
+      />
+
       {amountUsd > 0 && growAfterPct > g.growCapPct ? (
-        <View className="bg-warn-soft rounded-2xl px-4 py-3">
-          <Text className="text-warn font-semibold">
-            Grow would be {Math.round(growAfterPct)}% of your goal. With the time left, the coach suggests at most{' '}
-            {g.growCapPct}%.
-          </Text>
-        </View>
+        <WarnText>
+          Grow would be {Math.round(growAfterPct)}% of your goal. With the time left, the coach suggests at most{' '}
+          {g.growCapPct}%.
+        </WarnText>
       ) : null}
+      <T className="text-muted text-[13px] leading-5 px-1">
+        Bought at the live CoinGecko price. The quote holds for 2 minutes.
+      </T>
+      <CoinGeckoAttribution align="start" />
 
       <ErrorText error={tx.error ? friendlyTxError(tx.error) : null} />
     </Screen>

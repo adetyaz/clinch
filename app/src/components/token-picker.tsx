@@ -1,11 +1,25 @@
 /** Browse CoinGecko categories or search, with price, 24h change and risk label. */
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Alert, Animated, Image, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { api } from '../lib/api'
 import type { TokenDto } from '../lib/api-types'
-import { pct, price } from '../lib/format'
-import { CoinGeckoAttribution, ErrorText, RiskPill } from './ui'
+import { price } from '../lib/format'
+import { DUR, EASE_ICON, useReducedMotion } from '../lib/motion'
+import {
+  Change,
+  Chip,
+  COLOR,
+  CoinGeckoAttribution,
+  ErrorText,
+  FONT,
+  Icon,
+  Label,
+  Loading,
+  RiskDot,
+  T,
+  WarnText,
+} from './ui'
 
 export const MAX_PICKS = 5
 
@@ -80,85 +94,157 @@ export function TokenPicker({
     onChange([...selected, detail ? { ...t, risk: detail.risk } : t])
   }
 
+  const slots = new Set([...held, ...selected.map((s) => s.id)]).size
+
   return (
     <View className="gap-3">
-      <TextInput
-        value={q}
-        onChangeText={setQ}
-        placeholder="Search any token"
-        placeholderTextColor="#8f8a7e"
-        autoCapitalize="none"
-        autoCorrect={false}
-        className="min-h-12 rounded-2xl border border-line bg-card px-4 text-base text-ink"
-      />
+      <View className="flex-row items-center gap-2.5 bg-card rounded-full h-[50px] px-[18px]">
+        <Icon name="search" size={18} color={COLOR.faint} />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          placeholder="Search any token"
+          placeholderTextColor={COLOR.faint}
+          autoCapitalize="none"
+          autoCorrect={false}
+          className="flex-1 text-base text-ink"
+          style={{ fontFamily: FONT[400] }}
+          accessibilityLabel="Search any token"
+        />
+      </View>
       {!search ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-          {(cats.data?.categories ?? [{ key: 'popular', label: 'Popular', categoryId: null }]).map((c) => {
-            const on = c.categoryId === category
-            return (
-              <Pressable
-                key={c.key}
-                onPress={() => setCategory(c.categoryId)}
-                className={`px-4 py-2 rounded-full border ${on ? 'bg-ink border-ink' : 'bg-card border-line'}`}
-              >
-                <Text className={`text-sm font-semibold ${on ? 'text-paper' : 'text-ink'}`}>{c.label}</Text>
-              </Pressable>
-            )
-          })}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 pr-5"
+          className="-mr-5"
+        >
+          {(cats.data?.categories ?? [{ key: 'popular', label: 'Popular', categoryId: null }]).map((c) => (
+            <Chip
+              key={c.key}
+              label={c.label}
+              on={c.categoryId === category}
+              onPress={() => setCategory(c.categoryId)}
+            />
+          ))}
         </ScrollView>
       ) : null}
 
+      <Label className="mt-1">
+        {slots} of {MAX_PICKS} picked
+      </Label>
       <ErrorText error={limitMsg} />
-      <ErrorText error={tokens.error ? "Can't load prices right now. Try again shortly." : null} />
-      {tokens.isLoading ? <ActivityIndicator className="py-8" color="#16150f" /> : null}
-      {tokens.data?.stale ? <Text className="text-warn text-xs">Prices from a few minutes ago.</Text> : null}
+      <ErrorText error={tokens.error ? "Can't load prices right now. Your money is safe. Try again shortly." : null} />
+      {tokens.isLoading ? <Loading label="Loading tokens" /> : null}
+      {tokens.data?.stale ? <WarnText>Prices from a few minutes ago.</WarnText> : null}
+      {!tokens.isLoading && !tokens.error && (tokens.data?.tokens ?? []).length === 0 ? (
+        <T className="text-muted py-6 text-center">No tokens match &ldquo;{q.trim()}&rdquo;.</T>
+      ) : null}
 
-      <View className="gap-2">
-        {(tokens.data?.tokens ?? []).map((t) => {
-          const on = isSelected(t.id)
-          const ch = t.change24hPct
-          return (
-            <Pressable
-              key={t.id}
-              onPress={() => void toggle(t)}
-              className={`flex-row items-center gap-3 rounded-2xl border px-3 py-3 ${on ? 'border-ink bg-card' : 'border-line bg-card'} active:opacity-80`}
-              accessibilityState={{ selected: on }}
-            >
-              {t.image ? (
-                <Image source={{ uri: t.image }} className="h-9 w-9 rounded-full" />
-              ) : (
-                <View className="h-9 w-9 rounded-full bg-line" />
-              )}
-              <View className="flex-1">
-                <View className="flex-row items-center gap-2">
-                  <Text className="font-bold text-ink">{t.symbol.toUpperCase()}</Text>
-                  <RiskPill risk={t.risk.label} />
-                  {held.includes(t.id) ? <Text className="text-xs text-grow font-semibold">In Grow</Text> : null}
-                </View>
-                <Text className="text-muted text-xs" numberOfLines={1}>
-                  {t.name}
-                </Text>
-              </View>
-              <View className="items-end">
-                <Text className="font-semibold text-ink">{price(t.price)}</Text>
-                <Text className={`text-xs ${ch == null ? 'text-faint' : ch >= 0 ? 'text-good' : 'text-bad'}`}>
-                  {pct(ch)} 24h
-                </Text>
-              </View>
-              <View
-                className={`h-7 w-7 rounded-full border-2 items-center justify-center ${on ? 'bg-ink border-ink' : 'border-line'}`}
-              >
-                {checking === t.id ? (
-                  <ActivityIndicator size="small" />
-                ) : on ? (
-                  <Text className="text-paper text-xs font-black">✓</Text>
-                ) : null}
-              </View>
-            </Pressable>
-          )
-        })}
+      <View className="gap-1 -mx-2">
+        {(tokens.data?.tokens ?? []).map((t) => (
+          <TokenRow
+            key={t.id}
+            t={t}
+            on={isSelected(t.id)}
+            held={held.includes(t.id)}
+            checking={checking === t.id}
+            onPress={() => void toggle(t)}
+          />
+        ))}
       </View>
       <CoinGeckoAttribution />
     </View>
+  )
+}
+
+/** One token. Selected: the avatar cross-fades into a check (200ms, blur-free in RN). */
+function TokenRow({
+  t,
+  on,
+  held,
+  checking,
+  onPress,
+}: {
+  t: TokenDto
+  on: boolean
+  held: boolean
+  checking: boolean
+  onPress: () => void
+}) {
+  const reduce = useReducedMotion()
+  const [a] = useState(() => new Animated.Value(on ? 1 : 0))
+  useEffect(() => {
+    Animated.timing(a, {
+      toValue: on ? 1 : 0,
+      duration: reduce ? 0 : DUR.icon,
+      easing: EASE_ICON,
+      useNativeDriver: true,
+    }).start()
+  }, [on, reduce, a])
+  const inScale = a.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] })
+  const outScale = a.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] })
+  const outOpacity = a.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on, busy: checking }}
+      accessibilityLabel={`${t.symbol.toUpperCase()}, ${t.name}, ${price(t.price)}`}
+      className={`flex-row items-center gap-3 rounded-[22px] pl-2 pr-3 py-2.5 ${on ? 'bg-card' : ''}`}
+    >
+      <View className="h-[42px] w-[42px]">
+        <Animated.View
+          className="absolute inset-0 items-center justify-center"
+          style={{ opacity: outOpacity, transform: [{ scale: outScale }] }}
+        >
+          {t.image ? (
+            <Image source={{ uri: t.image }} className="h-[42px] w-[42px] rounded-full" />
+          ) : (
+            <View className="h-[42px] w-[42px] rounded-full bg-card items-center justify-center">
+              <T w={700}>{t.symbol.slice(0, 1).toUpperCase()}</T>
+            </View>
+          )}
+        </Animated.View>
+        <Animated.View
+          className="absolute inset-0 rounded-full bg-ink items-center justify-center"
+          style={{ opacity: a, transform: [{ scale: inScale }] }}
+        >
+          <Icon name="check" size={16} color={COLOR.paper} />
+        </Animated.View>
+        {checking ? (
+          <View className="absolute inset-0 rounded-full bg-white/70 items-center justify-center">
+            <ActivityIndicator size="small" color={COLOR.ink} />
+          </View>
+        ) : null}
+      </View>
+      <View className="flex-1 min-w-0">
+        <View className="flex-row items-center gap-2">
+          <T w={700} className="text-base">
+            {t.symbol.toUpperCase()}
+          </T>
+          {held ? (
+            <View className="bg-grow-soft rounded-full px-2 py-0.5">
+              <T w={600} className="text-grow-deep text-[11px]">
+                In Grow
+              </T>
+            </View>
+          ) : null}
+        </View>
+        <View className="flex-row items-center gap-2.5 mt-0.5">
+          <T className="text-muted text-[13px] shrink" numberOfLines={1}>
+            {t.name}
+          </T>
+          <RiskDot risk={t.risk.label} />
+        </View>
+      </View>
+      <View className="items-end">
+        <T w={600} className="text-[15px]">
+          {price(t.price)}
+        </T>
+        <Change value={t.change24hPct} />
+      </View>
+    </Pressable>
   )
 }

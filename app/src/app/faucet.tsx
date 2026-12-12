@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Text } from 'react-native'
-import { Button, Card, ErrorText, Screen, TestMoneyNote } from '../components/ui'
+import { View } from 'react-native'
+import { Button, Card, ErrorText, Label, Money, QueryError, Screen, T, TestMoneyNote, WarnText } from '../components/ui'
 import { api } from '../lib/api'
 import { usd } from '../lib/format'
 import { friendlyTxError, useTx } from '../lib/tx'
@@ -20,6 +20,14 @@ export default function Faucet() {
   const cooling = me.data?.nextFaucetAt ? cooldownText(me.data.nextFaucetAt) : ''
   const amount = me.data?.faucetAmount ?? 1000
 
+  if (me.error && !me.data) {
+    return (
+      <Screen back scroll={false}>
+        <QueryError error={me.error} onRetry={() => void me.refetch()} />
+      </Screen>
+    )
+  }
+
   return (
     <Screen
       title="Get test USDC"
@@ -28,26 +36,41 @@ export default function Faucet() {
         tx.isSuccess ? (
           <Button label="Create a goal" onPress={() => router.replace('/goals/new')} />
         ) : (
-          <Button
-            label={`Get ${usd(amount)} test USDC`}
-            onPress={() => tx.mutate({ kind: 'faucet' })}
-            loading={tx.isPending}
-            disabled={!!cooling}
-          />
+          <>
+            <TestMoneyNote />
+            <Button
+              label={`Get ${usd(amount)} test USDC`}
+              sublabel={cooling || undefined}
+              onPress={() => tx.mutate({ kind: 'faucet' })}
+              loading={tx.isPending}
+              disabled={!!cooling}
+            />
+          </>
         )
       }
     >
-      <TestMoneyNote />
-      <Card className="items-center gap-2 py-8">
-        <Text className="text-muted">Your test USDC</Text>
-        <Text className="text-5xl font-black text-ink">{me.data ? usd(me.data.usdc) : '—'}</Text>
-        {tx.isSuccess ? <Text className="text-good font-bold text-lg">+{usd(amount)} test USDC</Text> : null}
+      <Card className="items-center py-9 gap-2">
+        <Label>Your test USDC</Label>
+        {me.data ? (
+          <Money value={me.data.usdc} size={52} cents={false} />
+        ) : (
+          <T w={800} className="text-[52px]">
+            —
+          </T>
+        )}
+        {tx.isSuccess ? (
+          <View className="bg-safe-soft rounded-full px-3 py-1 mt-1">
+            <T w={600} className="text-safe text-sm">
+              +{usd(amount)} test USDC
+            </T>
+          </View>
+        ) : null}
       </Card>
-      <Text className="text-muted leading-6">
-        Clinch runs on Solana devnet. This test USDC is minted by the Clinch program so you can try every feature without real money. Fees are
-        covered for you.
-      </Text>
-      {cooling ? <Text className="text-warn font-semibold">{cooling}</Text> : null}
+      <T className="text-muted text-[15px] leading-6 px-1">
+        Clinch runs on Solana devnet. This test USDC is minted by the Clinch program so you can try every feature
+        without real money. Fees are covered for you.
+      </T>
+      {cooling ? <WarnText>{cooling}</WarnText> : null}
       <ErrorText error={tx.error ? friendlyTxError(tx.error) : null} />
     </Screen>
   )

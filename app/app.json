@@ -4,15 +4,19 @@
     "userInterfaceStyle": "light",
     "orientation": "portrait",
     "web": {
-      "output": "static"
+      "output": "static",
+      "favicon": "./assets/favicon.png"
     },
     "name": "Clinch",
     "slug": "clinch",
     "android": {
-      "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW"
-      ],
-      "package": "com.clinch.app"
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "package": "com.clinch.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#0c0c0d"
+      }
     },
     "plugins": [
       [
@@ -26,11 +30,23 @@
       [
         "expo-notifications",
         {
-          "color": "#0e6b54"
+          "color": "#0c0c0d"
         }
       ],
       "expo-secure-store",
-      "expo-web-browser"
-    ]
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#0c0c0d"
+        }
+      ],
+      "expo-font"
+    ],
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#ffffff"
   }
 }

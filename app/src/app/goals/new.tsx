@@ -1,19 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Alert, Pressable, Switch, Text, View } from 'react-native'
+import { Alert, Switch, View } from 'react-native'
 import { TokenPicker } from '../../components/token-picker'
 import {
   Button,
   Card,
+  Chip,
+  COLOR,
   CoinGeckoAttribution,
+  Divider,
   ErrorText,
   Field,
   JarBar,
+  Label,
   Legend,
-  RiskPill,
+  RiskDot,
   Row,
   Screen,
+  T,
   TestMoneyNote,
 } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -95,19 +100,31 @@ export default function NewGoal() {
     )
   }
 
+  const stepDots = (n: 1 | 2 | 3) => (
+    <View className="flex-row gap-1 items-center" accessibilityLabel={`Step ${n} of 3`}>
+      {[1, 2, 3].map((i) => (
+        <View key={i} className={`h-1 w-[18px] rounded-full ${i <= n ? 'bg-ink' : 'bg-card2'}`} />
+      ))}
+    </View>
+  )
+
   if (step === 1) {
     return (
       <Screen
         title="New goal"
         back
+        right={stepDots(1)}
         footer={
-          <Button
-            label={grow > 0 ? 'Next: pick what grows' : 'Next: review'}
-            onPress={() => {
-              setTouched(true)
-              if (step1Ok) setStep(grow > 0 ? 2 : 3)
-            }}
-          />
+          <>
+            <TestMoneyNote />
+            <Button
+              label={grow > 0 ? 'Next: pick what grows' : 'Next: review'}
+              onPress={() => {
+                setTouched(true)
+                if (step1Ok) setStep(grow > 0 ? 2 : 3)
+              }}
+            />
+          </>
         }
       >
         <Field
@@ -127,22 +144,24 @@ export default function NewGoal() {
           error={touched ? errors.target : null}
         />
         <View className="gap-2">
-          <Text className="text-sm font-semibold text-ink">By when?</Text>
+          <T w={600} className="text-sm">
+            By when?
+          </T>
           <View className="flex-row flex-wrap gap-2">
             {WHEN.map((w) => (
-              <Pressable
+              <Chip
                 key={w.days}
+                label={w.label}
+                on={days === w.days}
                 onPress={() => {
                   setDays(w.days)
                   setGrowPct(null)
                 }}
-                className={`px-4 py-3 rounded-2xl border ${days === w.days ? 'bg-ink border-ink' : 'bg-card border-line'}`}
-              >
-                <Text className={`font-semibold ${days === w.days ? 'text-paper' : 'text-ink'}`}>{w.label}</Text>
-              </Pressable>
+              />
             ))}
           </View>
-          <Text className="text-muted text-sm">{shortDate(deadline)}</Text>
+          <T className="text-muted text-sm">{shortDate(deadline)}</T>
+          {touched && errors.date ? <T className="text-bad text-sm">{errors.date}</T> : null}
         </View>
         <Field
           label="Starting deposit"
@@ -154,43 +173,61 @@ export default function NewGoal() {
           error={touched ? errors.deposit : null}
         />
 
-        <Card className="gap-3">
-          <Text className="font-bold text-ink">Safe and Grow</Text>
-          <Text className="text-muted text-sm leading-5">
+        <Card className="gap-3 mt-1">
+          <View className="flex-row justify-between items-center">
+            <T w={700} className="text-base">
+              Safe and Grow
+            </T>
+            <Label>Cap {cap}%</Label>
+          </View>
+          <T className="text-muted text-sm leading-5">
             With {days < 60 ? `${days} days` : `${Math.round(days / 30.44)} months`} to go, Clinch suggests up to {cap}%
             in Grow.
-          </Text>
+          </T>
           <View className="flex-row flex-wrap gap-2">
             {[0, 15, 30, 50, 70]
               .filter((p) => p <= Math.max(cap, 0))
               .map((p) => (
-                <Pressable
+                <Chip
                   key={p}
+                  label={p === 0 ? 'All Safe' : `${p}% Grow`}
+                  on={grow === p}
                   onPress={() => setGrowPct(p)}
-                  className={`px-4 py-2.5 rounded-full border ${grow === p ? 'bg-grow border-grow' : 'bg-card border-line'}`}
-                >
-                  <Text className={`font-semibold ${grow === p ? 'text-white' : 'text-ink'}`}>{p}% Grow</Text>
-                </Pressable>
+                  tone={p === 0 ? 'ink' : 'grow'}
+                />
               ))}
           </View>
-          <JarBar safe={safeUsd} grow={growUsd} target={Math.max(safeUsd + growUsd, 1)} />
-          <Legend />
+          <JarBar safe={safeUsd} grow={growUsd} target={Math.max(safeUsd + growUsd, 1)} track="#ffffff" />
           {Number.isFinite(depositUsd) && depositUsd > 0 ? (
-            <Text className="text-muted text-sm">
-              {usd(safeUsd)} Safe · {usd(growUsd)} Grow
-            </Text>
-          ) : null}
+            <View className="flex-row justify-between">
+              <T w={700} className="text-safe text-[15px]">
+                {usd(safeUsd)} Safe
+              </T>
+              <T w={700} className="text-grow text-[15px]">
+                {usd(growUsd)} Grow
+              </T>
+            </View>
+          ) : (
+            <Legend />
+          )}
         </Card>
 
         <Card className="flex-row items-center gap-3">
           <View className="flex-1 gap-1">
-            <Text className="font-bold text-ink">Auto-clinch</Text>
-            <Text className="text-muted text-sm leading-5">
+            <T w={700} className="text-base">
+              Auto-clinch
+            </T>
+            <T className="text-muted text-sm leading-5">
               The moment you hit your goal, Clinch moves exactly the goal amount to Safe for you. Anything extra keeps
               growing. You can turn this off later.
-            </Text>
+            </T>
           </View>
-          <Switch value={autoClinch} onValueChange={setAutoClinch} />
+          <Switch
+            value={autoClinch}
+            onValueChange={setAutoClinch}
+            trackColor={{ true: COLOR.safe, false: COLOR.card2 }}
+            thumbColor="#ffffff"
+          />
         </Card>
       </Screen>
     )
@@ -202,6 +239,7 @@ export default function NewGoal() {
         title="Pick what grows"
         back
         onBack={() => setStep(1)}
+        right={stepDots(2)}
         footer={
           <Button
             label={picks.length ? `Next: review (${picks.length})` : 'Pick at least one'}
@@ -210,10 +248,10 @@ export default function NewGoal() {
           />
         }
       >
-        <Text className="text-muted leading-6">
+        <T className="text-muted text-[15px] leading-6 -mt-2">
           {usd(growUsd)} will be split evenly across your picks. Gold, stocks, memecoins: anything CoinGecko prices. Up
           to 5.
-        </Text>
+        </T>
         <TokenPicker selected={picks} onChange={setPicks} />
       </Screen>
     )
@@ -225,45 +263,63 @@ export default function NewGoal() {
       title="Review"
       back
       onBack={() => setStep(grow > 0 ? 2 : 1)}
+      right={stepDots(3)}
       footer={
-        <Button
-          label="Create goal and sign"
-          sublabel="Your wallet will ask you to approve"
-          onPress={submit}
-          loading={tx.isPending}
-        />
+        <>
+          <TestMoneyNote />
+          <Button
+            label="Create goal and sign"
+            sublabel="Your wallet will ask you to approve"
+            onPress={submit}
+            loading={tx.isPending}
+          />
+        </>
       }
     >
-      <Card className="gap-1">
-        <Text className="text-2xl font-black text-ink">{name}</Text>
-        <Text className="text-muted">
+      <Card tone="ink" className="gap-1.5">
+        <Label className="text-white/60">Your goal</Label>
+        <T w={800} className="text-paper text-[28px] tracking-[-0.8px] leading-[30px]">
+          {name}
+        </T>
+        <T className="text-white/70 text-[15px]">
           {usd(targetUsd)} by {shortDate(deadline)}
-        </Text>
+        </T>
       </Card>
-      <Card className="gap-1">
-        <Row left="Starting deposit" right={usd(depositUsd)} />
-        <Row left="Safe (USDC)" right={usd(safeUsd)} />
-        <Row left="Grow" right={usd(growUsd)} />
-        <Row left="Auto-clinch" right={autoClinch ? 'On' : 'Off'} />
+      <Card className="gap-3">
+        <JarBar safe={safeUsd} grow={growUsd} target={Math.max(targetUsd, 1)} track="#ffffff" />
+        <View>
+          <Row left="Starting deposit" right={usd(depositUsd)} />
+          <Divider />
+          <Row left="Safe (USDC)" right={usd(safeUsd)} rightClass="text-safe" />
+          <Divider />
+          <Row left="Grow" right={usd(growUsd)} rightClass="text-grow" />
+          <Divider />
+          <Row left="Auto-clinch" right={autoClinch ? 'On' : 'Off'} />
+        </View>
       </Card>
       {grow > 0 && picks.length ? (
-        <Card className="gap-2">
-          <Text className="font-bold text-ink">Grow picks</Text>
+        <Card className="gap-1">
+          <View className="flex-row justify-between items-center mb-1">
+            <T w={700} className="text-base">
+              Grow picks
+            </T>
+            <Label>Split evenly</Label>
+          </View>
           {picks.map((p) => (
-            <View key={p.id} className="flex-row justify-between items-center py-1">
-              <View className="flex-row items-center gap-2">
-                <Text className="font-semibold text-ink">{p.symbol.toUpperCase()}</Text>
-                <RiskPill risk={p.risk.label} />
+            <View key={p.id} className="flex-row justify-between items-center py-2">
+              <View className="gap-1">
+                <T w={700}>{p.symbol.toUpperCase()}</T>
+                <RiskDot risk={p.risk.label} />
               </View>
-              <Text className="text-ink">
-                {usd(perPick, { cents: true })} <Text className="text-faint">@ {price(p.price)}</Text>
-              </Text>
+              <View className="items-end">
+                <T w={600}>{usd(perPick, { cents: true })}</T>
+                <T className="text-muted text-xs">@ {price(p.price)}</T>
+              </View>
             </View>
           ))}
-          <CoinGeckoAttribution note="Bought at the live price when you sign" />
+          <CoinGeckoAttribution note="Bought at the live price when you sign" align="start" />
         </Card>
       ) : null}
-      <TestMoneyNote />
       <ErrorText
         error={
           tx.error

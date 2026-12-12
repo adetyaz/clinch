@@ -219,6 +219,23 @@ export async function detailDto(v: Valued): Promise<GoalDetailDto> {
   }
 }
 
+/** Last 20 snapshot totals per goal, oldest first, in one query. */
+export async function sparksFor(ids: string[]): Promise<Map<string, number[]>> {
+  const out = new Map<string, number[]>()
+  if (ids.length === 0) return out
+  const rows = await sql()<{ goal_id: string; total_usd: string }[]>`
+    select goal_id, total_usd from (
+      select goal_id, total_usd, at, row_number() over (partition by goal_id order by at desc) as n
+      from snapshots where goal_id in ${sql()(ids)}
+    ) t where n <= 20 order by goal_id, at asc`
+  for (const r of rows) {
+    const list = out.get(r.goal_id) ?? []
+    list.push(Number(r.total_usd))
+    out.set(r.goal_id, list)
+  }
+  return out
+}
+
 export async function goalRowsFor(owner: string): Promise<GoalRow[]> {
   return sql()<GoalRow[]>`select id, owner, name, start_usd, created_at from goals where owner = ${owner} and status <> 'closed' order by created_at desc`
 }

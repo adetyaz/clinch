@@ -21,3 +21,13 @@ dist/
 # Rust build output
 app/anchor/tools/idl-gen/target/
 app/anchor/target/debug/
+
+# Film: downloaded assets and renders stay local (licences allow use, not redistribution)
+video/assets/
+video/build/
+
+# Local notes and media: not part of the published code
+HANDOFF.md
+SETUP.md
+docs/
+video/

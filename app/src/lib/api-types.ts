@@ -81,6 +81,8 @@ export interface GoalSummaryDto {
   progressPct: number
   autoClinch: boolean
   clinchedAt: string | null
+  /** Goals list only: the last 20 snapshot totals, oldest first, for the card sparkline. */
+  spark?: number[]
 }
 
 export interface PickDto {

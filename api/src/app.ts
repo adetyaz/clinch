@@ -11,7 +11,7 @@ import { explorerTx, fetchAccounts, globals, programId, readConfig } from './sol
 import { ataAddress, faucetPda } from './solana/pdas'
 import { decodeFaucetRecord, tokenAccountAmount } from './solana/program'
 import { runCoach } from './services/coach'
-import { ATTRIBUTION, detailDto, goalRow, goalRowsFor, optionDto, summaryDto, valueGoals } from './services/goals'
+import { ATTRIBUTION, detailDto, goalRow, goalRowsFor, optionDto, sparksFor, summaryDto, valueGoals } from './services/goals'
 import { build, send, UserError } from './services/txbuilder'
 import type { ActivityItem, BuildRequest, Me } from './types'
 
@@ -109,7 +109,11 @@ export function createApp() {
 
   app.get('/goals', async (c) => {
     const valued = await valueGoals(await goalRowsFor(c.get('wallet')))
-    return c.json({ goals: valued.map(summaryDto), attribution: ATTRIBUTION })
+    const sparks = await sparksFor(valued.map((v) => v.row.id))
+    return c.json({
+      goals: valued.map((v) => ({ ...summaryDto(v), spark: sparks.get(v.row.id) ?? [] })),
+      attribution: ATTRIBUTION,
+    })
   })
 
   app.get('/goals/:id', async (c) => {

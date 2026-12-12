@@ -1,22 +1,29 @@
 @import 'tailwindcss';
 @import 'uniwind';
 
-/* Clinch palette: warm paper, deep ink. Safe is green, Grow is amber. */
+/*
+ * Clinch palette: white, near-black ink, light grey cards. Safe is green and
+ * Grow is amber, the only two colours that carry meaning (docs/DESIGN-PRD.md).
+ * Fonts are set per Text through the `T` component in components/ui.tsx.
+ */
 @theme {
-  --color-paper: #f5f2ea;
-  --color-card: #fffdf8;
-  --color-ink: #16150f;
-  --color-muted: #5f5b51;
-  --color-faint: #8f8a7e;
-  --color-line: #e2dccd;
+  --color-paper: #ffffff;
+  --color-card: #f4f4f1;
+  --color-card2: #e9e9e5;
+  --color-ink: #0c0c0d;
+  --color-muted: #6b6b65;
+  --color-faint: #9c9c95;
+  --color-line: #e9e9e5;
   --color-safe: #0e6b54;
   --color-safe-soft: #d9eee5;
+  --color-safe-deep: #0a4a3a;
   --color-grow: #b86e05;
   --color-grow-soft: #f7e7cc;
+  --color-grow-deep: #7d4c04;
   --color-good: #1b8a52;
   --color-good-soft: #dcf1e4;
-  --color-warn: #b97700;
-  --color-warn-soft: #fbedd0;
+  --color-warn: #b86e05;
+  --color-warn-soft: #f7e7cc;
   --color-bad: #c23d2c;
   --color-bad-soft: #f8ddd8;
 }

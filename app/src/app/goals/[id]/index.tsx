@@ -2,59 +2,81 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
 import { useEffect, useRef } from 'react'
-import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Image, Pressable, RefreshControl, View } from 'react-native'
+import { GoalChart } from '../../../components/goal-chart'
 import {
   Button,
   Card,
+  Change,
+  COLOR,
   CoinGeckoAttribution,
-  ErrorText,
   HealthPill,
   healthColors,
+  Icon,
+  IconButton,
   JarBar,
-  Legend,
+  Label,
   Loading,
-  RiskPill,
+  Mark,
+  Money,
+  Press,
+  QueryError,
+  RiskDot,
+  Screen,
+  T,
   TestMoneyNote,
 } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import type { GoalDetailDto, OptionDto } from '../../../lib/api-types'
-import { ago, pct, price, shortDate, timeLeft, tokenAmount, usd } from '../../../lib/format'
+import { ago, price, shortDate, timeLeft, tokenAmount, usd } from '../../../lib/format'
 
-function Sparkline({ history, target }: { history: GoalDetailDto['history']; target: number }) {
-  if (history.length < 2) return null
-  const max = Math.max(target, ...history.map((h) => Math.max(h.totalUsd, h.expectedUsd)))
-  const pts = history.slice(-40)
-  return (
-    <View className="h-16 flex-row items-end gap-[2px]" accessibilityLabel="Goal value over time">
-      {pts.map((h, i) => {
-        const ahead = h.totalUsd >= h.expectedUsd
-        return (
-          <View key={i} className="flex-1 justify-end h-full">
-            <View
-              className={`rounded-sm ${ahead ? 'bg-safe' : 'bg-warn'}`}
-              style={{ height: `${Math.max(4, (h.totalUsd / max) * 100)}%` }}
-            />
-          </View>
-        )
-      })}
-    </View>
-  )
+function openOption(goalId: string, o: OptionDto) {
+  router.push({ pathname: '/goals/[id]/coach', params: { id: goalId, option: JSON.stringify(o) } })
 }
 
-function OptionButton({ o, goalId }: { o: OptionDto; goalId: string }) {
+/** The coach's message and its options, in one dark card. The first option is the main one. */
+function CoachCard({ g, goalId }: { g: GoalDetailDto; goalId: string }) {
+  if (!g.message && g.options.length === 0) return null
+  const [first, ...rest] = g.options
   return (
-    <Button
-      kind={o.kind === 'clinch' ? 'safe' : o.kind === 'move_to_safe' ? 'primary' : 'secondary'}
-      label={o.label}
-      onPress={() => router.push({ pathname: '/goals/[id]/coach', params: { id: goalId, option: JSON.stringify(o) } })}
-    />
+    <Card tone="ink" className="gap-3">
+      <View className="flex-row justify-between items-center">
+        <View className="flex-row items-center gap-2">
+          <Mark size={18} color={COLOR.paper} />
+          <T w={600} className="text-paper">
+            Coach
+          </T>
+        </View>
+        {g.message ? <T className="text-white/55 text-[13px]">{ago(g.message.at)}</T> : null}
+      </View>
+      {g.message ? <T className="text-paper text-[15px] leading-[21px]">{g.message.body}</T> : null}
+      {first ? (
+        <Button
+          kind="white"
+          label={first.label}
+          textColor={first.kind === 'clinch' ? COLOR.safe : undefined}
+          onPress={() => openOption(goalId, first)}
+        />
+      ) : null}
+      {rest.map((o, i) => (
+        <Press
+          key={i}
+          onPress={() => openOption(goalId, o)}
+          accessibilityRole="button"
+          className="h-11 rounded-[14px] bg-white/10 flex-row items-center justify-between px-3.5"
+        >
+          <T w={500} className="text-paper text-[14.5px]">
+            {o.label}
+          </T>
+          <Icon name="chevron" size={16} color="rgba(255,255,255,0.6)" />
+        </Press>
+      ))}
+    </Card>
   )
 }
 
 export default function GoalDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const insets = useSafeAreaInsets()
   const q = useQuery({ queryKey: ['goals', id], queryFn: () => api.goal(id), refetchInterval: 30_000 })
   const g = q.data
 
@@ -67,195 +89,144 @@ export default function GoalDetail() {
 
   if (!g) {
     return (
-      <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
-        {q.error ? <ErrorText error={q.error.message} /> : <Loading label="Loading goal" />}
-      </View>
+      <Screen back scroll={false}>
+        {q.error ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : <Loading label="Loading goal" />}
+      </Screen>
     )
   }
 
   const clinched = g.status === 'clinched'
+  const withdrawn = g.status === 'withdrawn'
   const hc = healthColors[g.health]
-  const canWithdraw = g.status !== 'withdrawn'
+  const moveAll = () =>
+    openOption(id, {
+      kind: 'move_to_safe',
+      label: 'Move to Safe',
+      from: g.picks.map((p) => ({ coingeckoId: p.coingeckoId, symbol: p.symbol, amountUsd: p.valueUsd })),
+    })
 
   return (
-    <View className="flex-1 bg-paper">
-      <ScrollView
-        contentContainerClassName="px-5 gap-4"
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}
-      >
-        <View className="flex-row items-center justify-between">
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={12}
-            className="h-11 w-11 -ml-2 items-center justify-center rounded-full active:bg-line"
-          >
-            <Text className="text-2xl text-ink">‹</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push(`/goals/${id}/settings`)} hitSlop={12} className="px-3 py-2">
-            <Text className="text-muted font-semibold">Settings</Text>
-          </Pressable>
+    <Screen
+      back
+      right={<IconButton icon="settings" label="Goal settings" onPress={() => router.push(`/goals/${id}/settings`)} />}
+      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}
+    >
+      <View className="gap-1 mb-1">
+        <View className="flex-row items-center justify-between gap-2">
+          <T w={800} className="text-[28px] leading-[31px] tracking-[-0.8px] flex-1" numberOfLines={2}>
+            {g.name}
+          </T>
+          <HealthPill health={g.health} clinched={clinched} />
         </View>
+        <T className="text-muted text-sm">
+          {usd(g.targetUsd)} by {shortDate(g.deadline)} · {withdrawn ? 'Withdrawn' : timeLeft(g.daysLeft)}
+        </T>
+      </View>
 
-        <View className="gap-1">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-2xl font-black text-ink flex-1 mr-2" numberOfLines={2}>
-              {g.name}
-            </Text>
-            <HealthPill health={g.health} clinched={clinched} />
-          </View>
-          <Text className="text-muted">
-            {usd(g.targetUsd)} by {shortDate(g.deadline)} ·{' '}
-            {g.status === 'withdrawn' ? 'Withdrawn' : timeLeft(g.daysLeft)}
-          </Text>
+      <Card>
+        <Label>Total value</Label>
+        <Money value={g.totalUsd} size={44} className="mt-1.5 mb-2" />
+        {!clinched && g.status === 'active' ? (
+          <T w={500} className="text-sm" style={{ color: hc.color }}>
+            {g.gapUsd > 0.5
+              ? `You're ${usd(g.gapUsd)} behind the path to your goal.`
+              : `On track. ${usd(g.expectedUsd)} expected by today.`}
+          </T>
+        ) : null}
+        {clinched ? (
+          <T w={500} className="text-safe text-sm">
+            Clinched. {usd(Math.min(g.safeUsd, g.targetUsd))} is safe
+            {g.growUsd >= 0.01 ? `. ${usd(g.growUsd)} is still growing.` : '.'}
+          </T>
+        ) : null}
+        <View className="my-2.5">
+          <GoalChart g={g} />
         </View>
+        <JarBar safe={g.safeUsd} grow={g.growUsd} target={g.targetUsd} />
+        <View className="flex-row justify-between mt-2.5">
+          <T w={700} className="text-safe text-sm">
+            Safe {usd(g.safeUsd, { cents: true })}
+          </T>
+          <T w={700} className="text-grow text-sm">
+            Grow {usd(g.growUsd, { cents: true })}
+          </T>
+        </View>
+      </Card>
 
-        <Card className="gap-3">
-          <Text className="text-muted">Total value</Text>
-          <Text className="text-5xl font-black text-ink">{usd(g.totalUsd)}</Text>
-          <JarBar safe={g.safeUsd} grow={g.growUsd} target={g.targetUsd} />
-          <Legend />
-          <View className="flex-row justify-between">
-            <View>
-              <Text className="text-xs text-muted">Safe</Text>
-              <Text className="text-lg font-bold text-safe">{usd(g.safeUsd, { cents: true })}</Text>
+      <CoachCard g={g} goalId={id} />
+
+      <Card className="gap-1">
+        <View className="flex-row justify-between items-center mb-1">
+          <T w={700} className="text-base">
+            Grow picks
+          </T>
+          <T className="text-muted text-xs">
+            {Math.round(g.growPct)}% of goal · cap {g.growCapPct}%
+          </T>
+        </View>
+        {g.picks.length === 0 ? <T className="text-muted py-2">Nothing in Grow. Everything is in Safe.</T> : null}
+        {g.picks.map((p) => (
+          <View key={p.coingeckoId} className="flex-row items-center gap-3 py-2">
+            {p.image ? (
+              <Image source={{ uri: p.image }} className="h-10 w-10 rounded-full" />
+            ) : (
+              <View className="h-10 w-10 rounded-full bg-paper items-center justify-center">
+                <T w={700}>{p.symbol.slice(0, 1).toUpperCase()}</T>
+              </View>
+            )}
+            <View className="flex-1 min-w-0">
+              <View className="flex-row items-center gap-2.5">
+                <T w={700}>{p.symbol.toUpperCase()}</T>
+                <RiskDot risk={p.risk} />
+              </View>
+              <T className="text-muted text-[13px]" numberOfLines={1}>
+                {tokenAmount(p.amount)} {p.symbol.toUpperCase()} @ {price(p.price)}
+              </T>
             </View>
             <View className="items-end">
-              <Text className="text-xs text-muted">Grow</Text>
-              <Text className="text-lg font-bold text-grow">{usd(g.growUsd, { cents: true })}</Text>
+              <T w={600}>{usd(p.valueUsd, { cents: true })}</T>
+              <Change value={p.change24hPct} />
             </View>
           </View>
-          {!clinched && g.status === 'active' ? (
-            <View className={`${hc.bg} rounded-2xl px-4 py-3`}>
-              <Text className={`${hc.text} font-semibold`}>
-                {g.gapUsd > 0.5
-                  ? `You're ${usd(g.gapUsd)} behind the path to your goal.`
-                  : `On track. ${usd(g.expectedUsd)} expected by today.`}
-              </Text>
-            </View>
-          ) : null}
-          {clinched ? (
-            <View className="bg-safe-soft rounded-2xl px-4 py-3">
-              <Text className="text-safe font-semibold">
-                Clinched. {usd(Math.min(g.safeUsd, g.targetUsd))} is safe
-                {g.growUsd >= 0.01 ? `. ${usd(g.growUsd)} is still growing.` : '.'}
-              </Text>
-            </View>
-          ) : null}
-          <Sparkline history={g.history} target={g.targetUsd} />
-        </Card>
-
-        {g.message ? (
-          <Card className="gap-2">
-            <View className="flex-row justify-between items-center">
-              <Text className="font-bold text-ink">Coach</Text>
-              <Text className="text-faint text-xs">{ago(g.message.at)}</Text>
-            </View>
-            <Text className="text-ink leading-6">{g.message.body}</Text>
-          </Card>
-        ) : null}
-
-        {g.options.length > 0 ? (
-          <View className="gap-2">
-            {g.options.map((o, i) => (
-              <OptionButton key={i} o={o} goalId={id} />
-            ))}
-          </View>
-        ) : null}
-
-        <Card className="gap-3">
-          <View className="flex-row justify-between items-center">
-            <Text className="font-bold text-ink">Grow picks</Text>
-            <Text className="text-xs text-muted">
-              {Math.round(g.growPct)}% of goal · cap {g.growCapPct}%
-            </Text>
-          </View>
-          {g.picks.length === 0 ? <Text className="text-muted">Nothing in Grow. Everything is in Safe.</Text> : null}
-          {g.picks.map((p) => (
-            <View key={p.coingeckoId} className="flex-row items-center gap-3 py-1">
-              {p.image ? (
-                <Image source={{ uri: p.image }} className="h-9 w-9 rounded-full" />
-              ) : (
-                <View className="h-9 w-9 rounded-full bg-line" />
-              )}
-              <View className="flex-1">
-                <View className="flex-row items-center gap-2">
-                  <Text className="font-bold text-ink">{p.symbol.toUpperCase()}</Text>
-                  <RiskPill risk={p.risk} />
-                </View>
-                <Text className="text-xs text-muted">
-                  {tokenAmount(p.amount)} @ {price(p.price)}
-                </Text>
-              </View>
-              <View className="items-end">
-                <Text className="font-semibold text-ink">{usd(p.valueUsd, { cents: true })}</Text>
-                <Text
-                  className={`text-xs ${p.change24hPct == null ? 'text-faint' : p.change24hPct >= 0 ? 'text-good' : 'text-bad'}`}
-                >
-                  {pct(p.change24hPct)} 24h
-                </Text>
-              </View>
-            </View>
-          ))}
-          {g.status !== 'withdrawn' ? (
-            <View className="flex-row gap-2 pt-1">
+        ))}
+        {!withdrawn ? (
+          <View className="gap-2 pt-2">
+            <View className="flex-row gap-2">
               <View className="flex-1">
                 <Button
-                  kind="secondary"
+                  kind="white"
                   label="Top up"
-                  onPress={() =>
-                    router.push({
-                      pathname: '/goals/[id]/coach',
-                      params: { id, option: JSON.stringify({ kind: 'top_up', label: 'Top up' }) },
-                    })
-                  }
+                  onPress={() => openOption(id, { kind: 'top_up', label: 'Top up' })}
                 />
               </View>
               <View className="flex-1">
-                <Button kind="secondary" label="Add to Grow" onPress={() => router.push(`/goals/${id}/grow`)} />
+                <Button kind="white" label="Add to Grow" onPress={() => router.push(`/goals/${id}/grow`)} />
               </View>
             </View>
-          ) : null}
-          {g.status !== 'withdrawn' && g.picks.length > 0 ? (
-            <Button
-              kind="secondary"
-              label="Move to Safe"
-              onPress={() =>
-                router.push({
-                  pathname: '/goals/[id]/coach',
-                  params: {
-                    id,
-                    option: JSON.stringify({
-                      kind: 'move_to_safe',
-                      label: 'Move to Safe',
-                      from: g.picks.map((p) => ({
-                        coingeckoId: p.coingeckoId,
-                        symbol: p.symbol,
-                        amountUsd: p.valueUsd,
-                      })),
-                    }),
-                  },
-                })
-              }
-            />
-          ) : null}
-          <CoinGeckoAttribution note={g.pricesStale ? `Prices from ${ago(g.pricesAt)}` : 'Live prices'} />
-        </Card>
-
-        {canWithdraw ? (
-          <Button kind="ghost" label="Withdraw" onPress={() => router.push(`/goals/${id}/withdraw`)} />
+            {g.picks.length > 0 ? <Button kind="white" label="Move to Safe" onPress={moveAll} /> : null}
+          </View>
         ) : null}
-        <Pressable onPress={() => void openBrowserAsync(g.explorerUrl)} className="items-center py-1">
-          <Text className="text-faint text-xs underline">View goal vault on Solana Explorer (devnet)</Text>
-        </Pressable>
+        <CoinGeckoAttribution note={g.pricesStale ? `Prices from ${ago(g.pricesAt)}` : 'Live prices'} />
+      </Card>
+
+      {!withdrawn ? (
+        <Button kind="ghost" label="Withdraw" onPress={() => router.push(`/goals/${id}/withdraw`)} />
+      ) : null}
+      <View className="flex-row justify-center gap-6">
         <Pressable
           onPress={() => router.push({ pathname: '/activity', params: { goalId: id } })}
-          className="items-center py-1"
+          hitSlop={8}
+          accessibilityRole="link"
         >
-          <Text className="text-muted font-semibold">History</Text>
+          <T w={600} className="text-muted">
+            History
+          </T>
         </Pressable>
-        <TestMoneyNote />
-      </ScrollView>
-    </View>
+        <Pressable onPress={() => void openBrowserAsync(g.explorerUrl)} hitSlop={8} accessibilityRole="link">
+          <T className="text-muted underline">Goal vault on Explorer (devnet)</T>
+        </Pressable>
+      </View>
+      <TestMoneyNote />
+    </Screen>
   )
 }
