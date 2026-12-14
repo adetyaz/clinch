@@ -3,6 +3,7 @@
  * value each goal, snapshot it, decide what to say, push if it matters,
  * and auto-clinch when a goal with auto-clinch on reaches its target.
  */
+import { readProfile } from './profile'
 import type { Address } from '@solana/kit'
 import type { PickState } from '../coach/engine'
 import { groqWording, templateMessage, type Message } from '../coach/message'
@@ -180,7 +181,8 @@ async function say(v: Valued, kind: PushKind, m: Message, storeKind: string = ki
     return false
   }
 
-  const body = wantPush ? ((await wording().reword(m, v.state.name)) ?? m.body) : m.body
+  const person = wantPush ? (await readProfile(v.row.owner)).name : null
+  const body = wantPush ? ((await wording().reword(m, v.state.name, person)) ?? m.body) : m.body
   let pushed = false
   if (wantPush) {
     pushed = await sendPush(v.row.owner, m.title, body, { goalId, screen: kind === 'clinched' ? 'clinched' : 'goal' })

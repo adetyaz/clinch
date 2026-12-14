@@ -115,13 +115,13 @@ export function templateMessage(goalName: string, plan: CoachPlan, opts: { clinc
 }
 
 export interface Wording {
-  reword(m: Message, goalName: string): Promise<string | null>
+  reword(m: Message, goalName: string, personName?: string | null): Promise<string | null>
 }
 
 /** Groq (OpenAI-compatible). Returns null on any failure. */
 export function groqWording(apiKey: string | undefined, model: string): Wording {
   return {
-    async reword(m, goalName) {
+    async reword(m, goalName, personName) {
       if (!apiKey) return null
       try {
         const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -140,7 +140,7 @@ export function groqWording(apiKey: string | undefined, model: string): Wording 
                 content:
                   'You write push notifications for a savings app. Write one short, friendly message under 40 words. Use these numbers exactly. No advice beyond these options. No emojis. Plain words. Reply with the message only.',
               },
-              { role: 'user', content: `Goal: ${goalName}\nFacts: ${m.body}` },
+              { role: 'user', content: `${personName ? `Name: ${personName} (you may greet them by it)\n` : ''}Goal: ${goalName}\nFacts: ${m.body}` },
             ],
           }),
         })

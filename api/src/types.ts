@@ -18,6 +18,10 @@ export interface Me {
   faucetAmount: number
   nextFaucetAt: string | null
   programId: string
+  /** What the app calls you; null until you set it. */
+  name: string | null
+  /** First-run onboarding finished or skipped. */
+  onboarded: boolean
 }
 
 export interface CategoryDto {

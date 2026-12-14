@@ -11,6 +11,7 @@ import { explorerTx, fetchAccounts, globals, programId, readConfig } from './sol
 import { ataAddress, faucetPda } from './solana/pdas'
 import { decodeFaucetRecord, tokenAccountAmount } from './solana/program'
 import { activityAmount, amountFromSummary } from './services/activity'
+import { nameFromSkr, readProfile, saveProfile, seekerId } from './services/profile'
 import { runCoach } from './services/coach'
 import { ATTRIBUTION, detailDto, goalRow, goalRowsFor, optionDto, sparksFor, summaryDto, valueGoals } from './services/goals'
 import { build, send, UserError } from './services/txbuilder'
@@ -63,6 +64,7 @@ export function createApp() {
 
   // Everything below needs a session.
   app.use('/me', requireWallet)
+  app.use('/me/*', requireWallet)
   app.use('/push/*', requireWallet)
   app.use('/goals', requireWallet)
   app.use('/goals/*', requireWallet)
@@ -72,7 +74,11 @@ export function createApp() {
   app.get('/me', async (c) => {
     const wallet = c.get('wallet') as Address
     const g = await globals()
-    const [cfg, accs] = await Promise.all([readConfig(), fetchAccounts([await ataAddress(wallet, g.usdcMint), await faucetPda(g.program, wallet)])])
+    const [cfg, accs, profile] = await Promise.all([
+      readConfig(),
+      fetchAccounts([await ataAddress(wallet, g.usdcMint), await faucetPda(g.program, wallet)]),
+      readProfile(wallet),
+    ])
     const usdc = accs[0] ? Number(tokenAccountAmount(accs[0])) / 1e6 : 0
     let nextFaucetAt: string | null = null
     if (accs[1] && cfg) {
@@ -80,8 +86,22 @@ export function createApp() {
       const next = (Number(rec.lastClaim) + Number(cfg.faucetCooldown)) * 1000
       if (next > Date.now()) nextFaucetAt = new Date(next).toISOString()
     }
-    const me: Me = { wallet, usdc, faucetAmount: cfg ? Number(cfg.faucetAmount) / 1e6 : 0, nextFaucetAt, programId: g.program }
+    const me: Me = { wallet, usdc, faucetAmount: cfg ? Number(cfg.faucetAmount) / 1e6 : 0, nextFaucetAt, programId: g.program, ...profile }
     return c.json(me)
+  })
+
+  app.put('/me/profile', async (c) => {
+    const body = z
+      .object({ name: z.string().max(200).nullable().optional(), onboarded: z.literal(true).optional() })
+      .parse(await c.req.json())
+    await saveProfile(c.get('wallet') as string, body)
+    return c.json(await readProfile(c.get('wallet') as string))
+  })
+
+  /** Your .skr name, to suggest as your name. Looked up on mainnet; null if you have none. */
+  app.get('/me/seeker-id', async (c) => {
+    const domain = await seekerId(c.get('wallet') as string)
+    return c.json({ domain, name: domain ? nameFromSkr(domain) : null })
   })
 
   app.post('/push/register', async (c) => {
