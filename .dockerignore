@@ -1,0 +1,7 @@
+# Only api/ goes into the API image.
+*
+!api/package.json
+!api/pnpm-lock.yaml
+!api/pnpm-workspace.yaml
+!api/tsconfig.json
+!api/src
