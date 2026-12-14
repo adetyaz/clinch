@@ -16,7 +16,7 @@ import {
   Field,
   Icon,
   Label,
-  Loading,
+  GoalSkeleton,
   Money,
   QueryError,
   Row,
@@ -54,7 +54,7 @@ export default function CoachAction() {
         {goal.error ? (
           <QueryError error={goal.error} onRetry={() => void goal.refetch()} />
         ) : (
-          <Loading label="Loading goal" />
+          <GoalSkeleton />
         )}
       </Screen>
     )

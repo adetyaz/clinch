@@ -1,11 +1,11 @@
-/** Entry: connect + sign in, then the faucet if empty, then goals. */
+/** Entry: connect + sign in, then goals. Test USDC is offered where it is needed, not here. */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Animated, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, ErrorText, Loading, T, TestMoneyNote, Wordmark } from '../components/ui'
-import { api } from '../lib/api'
+import { Button, ErrorText, T, TestMoneyNote, Wordmark } from '../components/ui'
+import { api, ApiError } from '../lib/api'
 import { EASE_OUT, useReducedMotion } from '../lib/motion'
 import { useSession } from '../lib/session'
 
@@ -16,6 +16,12 @@ function connectError(e: unknown): string {
   }
   if (/cancel|declin|reject|-3\b/i.test(m)) return 'Connection cancelled.'
   return m
+}
+
+/** API failures (offline, server error) say so; anything else is the wallet signature. */
+function signInError(e: unknown): string {
+  if (e instanceof ApiError) return e.message
+  return 'We need a quick signature to sign you in. Nothing is spent.'
 }
 
 /** Three example goals, dealt out from a stack on first launch (rare: the delight budget). */
@@ -124,19 +130,21 @@ function GoalFan() {
   )
 }
 
+/** Waits for /me once to know whether onboarding is done. An older API or an error goes to Home. */
+function SignedIn() {
+  const me = useQuery({ queryKey: ['me'], queryFn: api.me })
+  if (me.isPending) return <View className="flex-1 bg-paper" />
+  return <Redirect href={me.data?.onboarded === false ? '/onboarding' : '/goals'} />
+}
+
 export default function Welcome() {
   const insets = useSafeAreaInsets()
   const session = useSession()
   const connect = useMutation({ mutationFn: session.connectAndSignIn })
   const signIn = useMutation({ mutationFn: session.signIn })
 
-  const me = useQuery({ queryKey: ['me'], queryFn: api.me, enabled: session.signedIn })
-
-  if (session.signedIn) {
-    if (me.isLoading) return <Loading label="Loading your goals" />
-    if (me.data && me.data.usdc <= 0) return <Redirect href="/faucet" />
-    return <Redirect href="/goals" />
-  }
+  // Signed in: first run goes through onboarding, then Home. Home shows its own loading shape.
+  if (session.signedIn) return <SignedIn />
 
   const connectedNotSignedIn = !!session.wallet && !session.restoring
 
@@ -172,7 +180,7 @@ export default function Welcome() {
               onPress={() => signIn.mutate()}
               loading={signIn.isPending}
             />
-            <ErrorText error={signIn.error ? 'We need a quick signature to sign you in. Nothing is spent.' : null} />
+            <ErrorText error={signIn.error ? signInError(signIn.error) : null} />
           </>
         ) : (
           <>

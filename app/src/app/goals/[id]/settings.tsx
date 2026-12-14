@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { Switch, View } from 'react-native'
-import { Card, COLOR, ErrorText, Loading, QueryError, Screen, T } from '../../../components/ui'
+import { Card, COLOR, ErrorText, GoalSkeleton, QueryError, Screen, T } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import { friendlyTxError, useTx } from '../../../lib/tx'
 
@@ -15,7 +15,7 @@ export default function GoalSettings() {
   if (!g) {
     return (
       <Screen back scroll={false}>
-        {q.error ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : <Loading label="Loading goal" />}
+        {q.error ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : <GoalSkeleton />}
       </Screen>
     )
   }

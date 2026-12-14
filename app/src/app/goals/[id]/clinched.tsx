@@ -119,7 +119,7 @@ export default function Clinched() {
           kind="ghost"
           label="View on-chain history"
           textColor={COLOR.paper}
-          onPress={() => router.push({ pathname: '/activity', params: { goalId: id } })}
+          onPress={() => router.push(`/goals/${id}/activity`)}
         />
       </View>
     </View>

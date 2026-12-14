@@ -10,7 +10,7 @@ import {
   Divider,
   ErrorText,
   Icon,
-  Loading,
+  GoalSkeleton,
   QueryError,
   Row,
   Screen,
@@ -32,7 +32,7 @@ export default function Withdraw() {
   if (!g) {
     return (
       <Screen back scroll={false}>
-        {q.error ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : <Loading label="Loading goal" />}
+        {q.error ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : <GoalSkeleton />}
       </Screen>
     )
   }

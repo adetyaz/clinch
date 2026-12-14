@@ -19,6 +19,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandSplash } from '../components/splash'
 import { ErrorState } from '../components/ui'
+import { PersistCache } from '../lib/cache'
 import { SessionProvider, useSession } from '../lib/session'
 import { usePush } from '../lib/push'
 
@@ -78,6 +79,7 @@ export default function Layout() {
     <QueryClientProvider client={queryClient}>
       <MobileWalletProvider cluster={devnet} identity={identity}>
         <SessionProvider>
+          <PersistCache />
           <PushRegistration />
           <StatusBar style="dark" />
           <Stack

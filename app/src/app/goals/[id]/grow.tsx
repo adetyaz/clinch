@@ -17,7 +17,7 @@ import {
   Field,
   Icon,
   Label,
-  Loading,
+  GoalSkeleton,
   QueryError,
   RiskDot,
   Screen,
@@ -32,11 +32,18 @@ import { friendlyTxError, useTx } from '../../../lib/tx'
 const MIN_PER_PICK = 1
 
 export default function AddToGrow() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, add } = useLocalSearchParams<{ id: string; add?: string }>()
   const goal = useQuery({ queryKey: ['goals', id], queryFn: () => api.goal(id) })
   const tx = useTx([['goals'], ['goals', id], ['me'], ['activity']])
   const [step, setStep] = useState<1 | 2>(1)
-  const [picks, setPicks] = useState<TokenDto[]>([])
+  // null until you change the selection; until then a token page's ?add= token is chosen.
+  const [picked, setPicks] = useState<TokenDto[] | null>(null)
+  const adding = useQuery({ queryKey: ['token', add], queryFn: () => api.token(add!), enabled: !!add })
+  const fits =
+    !!adding.data &&
+    !!goal.data &&
+    (goal.data.picks.some((p) => p.coingeckoId === adding.data.id) || goal.data.picks.length < 5)
+  const picks = picked ?? (fits && adding.data ? [adding.data] : [])
   const [amount, setAmount] = useState('')
   const g = goal.data
 
@@ -46,7 +53,7 @@ export default function AddToGrow() {
         {goal.error ? (
           <QueryError error={goal.error} onRetry={() => void goal.refetch()} />
         ) : (
-          <Loading label="Loading goal" />
+          <GoalSkeleton />
         )}
       </Screen>
     )

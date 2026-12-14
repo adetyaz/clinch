@@ -5,6 +5,9 @@
  * Clinch palette: white, near-black ink, light grey cards. Safe is green and
  * Grow is amber, the only two colours that carry meaning (docs/DESIGN-PRD.md).
  * Fonts are set per Text through the `T` component in components/ui.tsx.
+ * Uniwind builds the class list only when this file is compiled: after adding
+ * new class names, save this file (or restart Metro with -c) to pick them up
+ * (last bumped for the token page).
  */
 @theme {
   --color-paper: #ffffff;

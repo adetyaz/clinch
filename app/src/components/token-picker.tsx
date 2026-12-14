@@ -1,5 +1,5 @@
 /** Browse CoinGecko categories or search, with price, 24h change and risk label. */
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Animated, Image, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { api } from '../lib/api'
@@ -15,13 +15,26 @@ import {
   FONT,
   Icon,
   Label,
-  Loading,
   RiskDot,
   T,
+  TokenListSkeleton,
   WarnText,
 } from './ui'
 
 export const MAX_PICKS = 5
+
+/** Token lists change with prices; reuse one for a minute before asking again. */
+const TOKENS_STALE = 60_000
+
+/** The value, once it has stopped changing for `ms`. Search waits for a pause in typing. */
+export function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return settled
+}
 
 /**
  * `held`: CoinGecko IDs the goal already holds. They count toward the 5-pick limit
@@ -42,11 +55,29 @@ export function TokenPicker({
   const [limitMsg, setLimitMsg] = useState<string | null>(null)
 
   const cats = useQuery({ queryKey: ['categories'], queryFn: api.categories, staleTime: 3_600_000 })
-  const search = q.trim().length >= 2 ? q.trim() : ''
+  const typed = q.trim().length >= 2 ? q.trim() : ''
+  const search = useSettled(typed, 300)
   const tokens = useQuery({
-    queryKey: ['tokens', category, search],
+    queryKey: ['tokens', search ? null : category, search],
     queryFn: () => api.tokens({ category: search ? null : category, q: search }),
+    staleTime: TOKENS_STALE,
+    // Keep the current list on screen while the next one loads.
+    placeholderData: keepPreviousData,
   })
+  // Typing ahead of the settled search, or a new list on its way: dim the old one.
+  const refreshing = tokens.isPlaceholderData || typed !== search
+
+  // Load every category in the background, so tapping a chip shows its list at once.
+  const qc = useQueryClient()
+  useEffect(() => {
+    for (const c of cats.data?.categories ?? []) {
+      void qc.prefetchQuery({
+        queryKey: ['tokens', c.categoryId, ''],
+        queryFn: () => api.tokens({ category: c.categoryId, q: '' }),
+        staleTime: TOKENS_STALE,
+      })
+    }
+  }, [cats.data, qc])
 
   const isSelected = (id: string) => selected.some((s) => s.id === id)
 
@@ -112,7 +143,7 @@ export function TokenPicker({
           accessibilityLabel="Search any token"
         />
       </View>
-      {!search ? (
+      {!typed ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -135,13 +166,17 @@ export function TokenPicker({
       </Label>
       <ErrorText error={limitMsg} />
       <ErrorText error={tokens.error ? "Can't load prices right now. Your money is safe. Try again shortly." : null} />
-      {tokens.isLoading ? <Loading label="Loading tokens" /> : null}
+      {tokens.isLoading ? <TokenListSkeleton /> : null}
       {tokens.data?.stale ? <WarnText>Prices from a few minutes ago.</WarnText> : null}
-      {!tokens.isLoading && !tokens.error && (tokens.data?.tokens ?? []).length === 0 ? (
+      {!tokens.isLoading && !refreshing && !tokens.error && (tokens.data?.tokens ?? []).length === 0 ? (
         <T className="text-muted py-6 text-center">No tokens match &ldquo;{q.trim()}&rdquo;.</T>
       ) : null}
 
-      <View className="gap-1 -mx-2">
+      <View
+        className="gap-1 -mx-2"
+        style={{ opacity: refreshing ? 0.45 : 1 }}
+        accessibilityState={{ busy: refreshing }}
+      >
         {(tokens.data?.tokens ?? []).map((t) => (
           <TokenRow
             key={t.id}

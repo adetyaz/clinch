@@ -17,6 +17,10 @@ export interface Me {
   faucetAmount: number
   nextFaucetAt: string | null
   programId: string
+  /** What the app calls you; null until set. Missing on an older API. */
+  name?: string | null
+  /** First-run onboarding finished or skipped. Missing on an older API. */
+  onboarded?: boolean
 }
 
 export interface CategoryDto {
@@ -47,6 +51,18 @@ export interface TokenDetailDto extends TokenDto {
   liquidityUsd: number | null
   top10HolderPct: number | null
   warning: string | null
+  categories: string[]
+}
+
+export type ChartRange = '1d' | '7d' | '30d' | '1y'
+
+export interface ChartDto {
+  range: ChartRange
+  /** [time in ms, price in USD], oldest first. */
+  points: [number, number][]
+  high: number
+  low: number
+  changePct: number
 }
 
 export interface TokensResponse {
@@ -174,6 +190,10 @@ export interface ActivityItem {
   summary: string
   at: string
   explorerUrl: string
+  /** Dollars moved, or null when unknown (older Grow buys) or not money (settings, clinch). */
+  amountUsd: number | null
+  /** From the wallet's side: in (claims, withdrawals), out (into a goal), move (between Safe and Grow). */
+  flow: 'in' | 'out' | 'move' | null
 }
 
 export interface ApiErrorBody {

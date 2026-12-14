@@ -4,6 +4,8 @@ import type {
   BuildRequest,
   BuildResponse,
   CategoryDto,
+  ChartDto,
+  ChartRange,
   GoalDetailDto,
   GoalSummaryDto,
   Me,
@@ -36,7 +38,7 @@ export function setOnUnauthorized(fn: (() => void) | null) {
   onUnauthorized = fn
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
     res = await fetch(API_URL + path, {
@@ -66,6 +68,9 @@ export const api = {
   signIn: (wallet: string, message: string, signature: string) =>
     request<{ token: string }>('POST', '/auth/siws', { wallet, message, signature }),
   me: () => request<Me>('GET', '/me'),
+  saveProfile: (p: { name?: string | null; onboarded?: true }) =>
+    request<{ name: string | null; onboarded: boolean }>('PUT', '/me/profile', p),
+  seekerId: () => request<{ domain: string | null; name: string | null }>('GET', '/me/seeker-id'),
   registerPush: (pushToken: string) => request<{ ok: true }>('POST', '/push/register', { token: pushToken }),
 
   categories: () => request<{ categories: CategoryDto[] }>('GET', '/tokens/categories'),
@@ -76,6 +81,8 @@ export const api = {
     return request<TokensResponse>('GET', `/tokens?${qs.toString()}`)
   },
   token: (id: string) => request<TokenDetailDto>('GET', `/tokens/${encodeURIComponent(id)}`),
+  chart: (id: string, range: ChartRange) =>
+    request<ChartDto>('GET', `/tokens/${encodeURIComponent(id)}/chart?range=${range}`),
 
   goals: () => request<{ goals: GoalSummaryDto[] }>('GET', '/goals'),
   goal: (id: string) => request<GoalDetailDto>('GET', `/goals/${id}`),

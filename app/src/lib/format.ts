@@ -21,6 +21,21 @@ export function pct(n: number | null | undefined, digits = 1): string {
   return `${sign}${Math.abs(n).toFixed(digits)}%`
 }
 
+/** $944.2B, $2.97B, $12.4M; small values in full. */
+export function compactUsd(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return '—'
+  const a = Math.abs(n)
+  if (a >= 1e12) return `${(n / 1e12).toFixed(2)}T`
+  if (a >= 1e9) return `${(n / 1e9).toFixed(1)}B`
+  if (a >= 1e6) return `${(n / 1e6).toFixed(1)}M`
+  return usd(n)
+}
+
+/** A price as a short label: whole dollars from $1,000 up. */
+export function priceLabel(n: number): string {
+  return n >= 1000 ? usd(n) : price(n)
+}
+
 export function tokenAmount(n: number): string {
   if (n === 0) return '0'
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`

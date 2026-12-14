@@ -8,6 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Animated,
+  Easing,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -97,11 +99,13 @@ export function Money({
 }) {
   const s = usd(value, { cents: true })
   const [whole, frac] = s.split('.')
+  // The cents take the same colour as the whole amount (on dark cards too).
+  const colorClass = className.match(COLOR_CLASS)?.[0]?.trim() ?? ''
   return (
     <T w={800} className={className} style={{ fontSize: size, lineHeight: size * 1.05, letterSpacing: -size * 0.035 }}>
       {whole}
       {cents && frac ? (
-        <T w={700} style={{ fontSize: size * 0.5, opacity: 0.45, letterSpacing: 0 }}>
+        <T w={700} className={colorClass} style={{ fontSize: size * 0.5, opacity: 0.45, letterSpacing: 0 }}>
           .{frac}
         </T>
       ) : null}
@@ -111,7 +115,30 @@ export function Money({
 
 /* ----------------------------------------------------------------- icons */
 
-type IconName = 'back' | 'chevron' | 'settings' | 'check' | 'down' | 'search' | 'plus' | 'alert' | 'offline' | 'compass'
+export type IconName =
+  | 'back'
+  | 'chevron'
+  | 'settings'
+  | 'check'
+  | 'down'
+  | 'search'
+  | 'plus'
+  | 'alert'
+  | 'offline'
+  | 'compass'
+  | 'goals'
+  | 'activity'
+  | 'wallet'
+  | 'account'
+  | 'home'
+  | 'markets'
+  | 'grow'
+  | 'shield'
+  | 'withdraw'
+  | 'get'
+  | 'copy'
+  | 'info'
+  | 'external'
 
 export function Icon({
   name,
@@ -168,6 +195,54 @@ export function Icon({
           <Circle cx={12} cy={12} r={8.5} {...p} />
           <Path d="M15 9l-2 4-4 2 2-4z" {...p} />
         </>
+      ) : null}
+      {name === 'goals' ? (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...p} />
+          <Circle cx={12} cy={12} r={4.5} {...p} />
+          <Circle cx={12} cy={12} r={0.6} {...p} />
+        </>
+      ) : null}
+      {name === 'activity' ? <Path d="M3.5 12h3.5l2.5-6 4.5 12 2.5-6h4" {...p} /> : null}
+      {name === 'wallet' ? (
+        <>
+          <Path d="M4 7.5A2.5 2.5 0 016.5 5H18a2 2 0 012 2v10a2 2 0 01-2 2H6.5A2.5 2.5 0 014 16.5z" {...p} />
+          <Path d="M4 9h16M15.5 14h1.5" {...p} />
+        </>
+      ) : null}
+      {name === 'account' ? (
+        <>
+          <Circle cx={12} cy={8.5} r={3.5} {...p} />
+          <Path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5" {...p} />
+        </>
+      ) : null}
+      {name === 'home' ? <Path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1z" {...p} /> : null}
+      {name === 'markets' ? <Path d="M4 19h16M7 15l3.5-4 3 2.5L18 8M15 8h3v3" {...p} /> : null}
+      {name === 'grow' ? <Path d="M5 16l5-5 3.5 3.5L19 9m0 0h-4.5M19 9v4.5" {...p} /> : null}
+      {name === 'shield' ? (
+        <>
+          <Path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z" {...p} />
+          <Path d="M9 12l2.2 2.2L15.5 10" {...p} />
+        </>
+      ) : null}
+      {name === 'withdraw' ? (
+        <Path d="M14 5h4a1 1 0 011 1v12a1 1 0 01-1 1h-4M10 16.5L5.5 12 10 7.5M5.5 12H15" {...p} />
+      ) : null}
+      {name === 'get' ? <Path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" {...p} /> : null}
+      {name === 'copy' ? (
+        <>
+          <Path d="M10.5 8h8A1.5 1.5 0 0120 9.5v8a1.5 1.5 0 01-1.5 1.5h-8A1.5 1.5 0 019 17.5v-8A1.5 1.5 0 0110.5 8z" {...p} />
+          <Path d="M16 8V6.5A1.5 1.5 0 0014.5 5h-8A1.5 1.5 0 005 6.5v8A1.5 1.5 0 006.5 16H9" {...p} />
+        </>
+      ) : null}
+      {name === 'info' ? (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...p} />
+          <Path d="M12 11v5M12 8h.01" {...p} />
+        </>
+      ) : null}
+      {name === 'external' ? (
+        <Path d="M14 5h5v5M19 5l-8 8M17 13.5V18a1 1 0 01-1 1H6a1 1 0 01-1-1V8a1 1 0 011-1h4.5" {...p} />
       ) : null}
     </Svg>
   )
@@ -259,6 +334,137 @@ export function IconButton({ icon, onPress, label }: { icon: IconName; onPress: 
   )
 }
 
+/**
+ * Round action with a label under it, as in a banking app's quick actions.
+ * `primary` is the ink one; at most one per row.
+ */
+export function ActionButton({
+  icon,
+  label,
+  onPress,
+  primary,
+  disabled,
+}: {
+  icon: IconName
+  label: string
+  onPress: () => void
+  primary?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <Press
+      onPress={onPress}
+      disabled={disabled}
+      static={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      className={`items-center gap-1.5 w-[72px] ${disabled ? 'opacity-35' : ''}`}
+    >
+      <View className={`h-[52px] w-[52px] rounded-full items-center justify-center ${primary ? 'bg-ink' : 'bg-card'}`}>
+        <Icon name={icon} size={21} color={primary ? COLOR.paper : COLOR.ink} />
+      </View>
+      <T w={600} className="text-[12px]" numberOfLines={1}>
+        {label}
+      </T>
+    </Press>
+  )
+}
+
+/** Section title with an optional note or link on the right. */
+export function SectionHead({ title, note }: { title: string; note?: string }) {
+  return (
+    <View className="flex-row justify-between items-baseline mt-3 mb-0.5 px-0.5">
+      <T w={700} className="text-[17px] tracking-[-0.2px]">
+        {title}
+      </T>
+      {note ? <T w={500} className="text-muted text-[13px]">{note}</T> : null}
+    </View>
+  )
+}
+
+/** Progress ring: Safe then Grow around the circle, the percent in the middle. */
+export function ProgressRing({
+  safe,
+  grow,
+  target,
+  size = 46,
+}: {
+  safe: number
+  grow: number
+  target: number
+  size?: number
+}) {
+  const stroke = 4
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const t = Math.max(target, safe + grow, 1)
+  const sp = Math.min(1, safe / t)
+  const gp = Math.min(1 - sp, grow / t)
+  const pct = Math.round(((safe + grow) / Math.max(target, 1)) * 100)
+  const mid = size / 2
+  return (
+    <View style={{ width: size, height: size }} className="items-center justify-center">
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={mid} cy={mid} r={r} fill="none" stroke={COLOR.card2} strokeWidth={stroke} />
+        {sp > 0 ? (
+          <Circle
+            cx={mid}
+            cy={mid}
+            r={r}
+            fill="none"
+            stroke={COLOR.safe}
+            strokeWidth={stroke}
+            strokeDasharray={`${sp * c} ${c}`}
+          />
+        ) : null}
+        {gp > 0 ? (
+          <Circle
+            cx={mid}
+            cy={mid}
+            r={r}
+            fill="none"
+            stroke={COLOR.grow}
+            strokeWidth={stroke}
+            strokeDasharray={`${gp * c} ${c}`}
+            strokeDashoffset={-sp * c}
+          />
+        ) : null}
+      </Svg>
+      <T w={700} className="text-[11px]">
+        {Math.min(pct, 999)}%
+      </T>
+    </View>
+  )
+}
+
+/** A token's logo, or its first letter when there is none. */
+export function TokenLogo({ uri, symbol, size = 38 }: { uri: string | null | undefined; symbol: string; size?: number }) {
+  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} />
+  return (
+    <View
+      className="bg-card items-center justify-center"
+      style={{ width: size, height: size, borderRadius: size / 2 }}
+    >
+      <T w={700}>{symbol.slice(0, 1).toUpperCase()}</T>
+    </View>
+  )
+}
+
+/** Risk as a small coloured dot and one word, for dense rows. */
+export function RiskTag({ risk, full }: { risk: RiskLabel | null | undefined; full?: boolean }) {
+  if (!risk) return null
+  const m = RISK[risk]
+  return (
+    <View className="flex-row items-center gap-1">
+      <View className="h-[5px] w-[5px] rounded-full" style={{ backgroundColor: m.color }} />
+      <T w={600} className="text-[11.5px]" style={{ color: m.color }}>
+        {full ? m.label : m.label.replace(' risk', '')}
+      </T>
+    </View>
+  )
+}
+
 /* --------------------------------------------------------------- screen */
 
 /**
@@ -275,6 +481,7 @@ export function Screen({
   footer,
   onBack,
   refreshControl,
+  tabs,
 }: {
   children: ReactNode
   title?: string
@@ -286,8 +493,11 @@ export function Screen({
   /** Override the back button, e.g. to go to the previous step of a form. */
   onBack?: () => void
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl']
+  /** A tab page: the tab bar below already clears the bottom safe area. */
+  tabs?: boolean
 }) {
   const insets = useSafeAreaInsets()
+  const bottom = tabs ? 0 : insets.bottom
   const goBack = () => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/'))
   const head = (
     <>
@@ -327,11 +537,11 @@ export function Screen({
         </View>
       )}
       {footer ? (
-        <View className="px-5 pt-3 gap-2.5 bg-paper" style={{ paddingBottom: insets.bottom + 16 }}>
+        <View className="px-5 pt-3 gap-2.5 bg-paper" style={{ paddingBottom: bottom + 16 }}>
           {footer}
         </View>
       ) : (
-        <View style={{ height: insets.bottom }} />
+        <View style={{ height: bottom }} />
       )}
     </View>
   )
@@ -658,20 +868,23 @@ export function Chip({
   on,
   onPress,
   tone = 'ink',
+  small,
 }: {
   label: string
   on: boolean
   onPress: () => void
   tone?: 'ink' | 'grow'
+  /** Compact chip, for filters above a list. */
+  small?: boolean
 }) {
   return (
     <Press
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
-      className={`px-4 py-2.5 rounded-full ${on ? (tone === 'grow' ? 'bg-grow' : 'bg-ink') : 'bg-card'}`}
+      className={`${small ? 'px-3.5 py-[7px]' : 'px-4 py-2.5'} rounded-full ${on ? (tone === 'grow' ? 'bg-grow' : 'bg-ink') : 'bg-card'}`}
     >
-      <T w={500} className={`text-sm ${on ? 'text-paper' : 'text-ink'}`}>
+      <T w={small ? 600 : 500} className={`${small ? 'text-[13px]' : 'text-sm'} ${on ? 'text-paper' : 'text-ink'}`}>
         {label}
       </T>
     </Press>
@@ -752,6 +965,165 @@ export function AfterCard({
 }
 
 /* ---------------------------------------------------------------- states */
+
+/**
+ * A grey placeholder in the shape of the content that is on its way. It pulses
+ * softly while the data loads; with reduced motion it stays still.
+ */
+export function Bone({
+  w,
+  h,
+  r = 8,
+  on = 'paper',
+  className = '',
+}: {
+  w?: number | `${number}%`
+  h: number
+  r?: number
+  /** `paper` for bones on the white page, `card` for bones inside a card. */
+  on?: 'paper' | 'card'
+  className?: string
+}) {
+  const reduce = useReducedMotion()
+  const [a] = useState(() => new Animated.Value(1))
+  useEffect(() => {
+    if (reduce) {
+      a.setValue(0.7)
+      return
+    }
+    const ease = Easing.inOut(Easing.sin)
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(a, { toValue: 0.45, duration: 800, easing: ease, useNativeDriver: true }),
+        Animated.timing(a, { toValue: 1, duration: 800, easing: ease, useNativeDriver: true }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [reduce, a])
+  return (
+    <Animated.View
+      className={className}
+      style={{
+        width: w ?? '100%',
+        height: h,
+        borderRadius: r,
+        backgroundColor: on === 'card' ? COLOR.card2 : COLOR.card,
+        opacity: a,
+      }}
+    />
+  )
+}
+
+/** Wraps a skeleton so screen readers hear one "Loading …" instead of empty shapes. */
+function SkeletonGroup({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <View
+      className={className}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: true }}
+    >
+      {children}
+    </View>
+  )
+}
+
+/** The goals list while it loads: two goal cards in their real shape. */
+export function GoalListSkeleton() {
+  return (
+    <SkeletonGroup label="Loading your goals" className="gap-3">
+      {[0, 1].map((i) => (
+        <View key={i} className="bg-card rounded-[28px] px-[18px] py-4 gap-3">
+          <View className="flex-row justify-between items-center">
+            <Bone w="45%" h={18} on="card" />
+            <Bone w={74} h={24} r={12} on="card" />
+          </View>
+          <View className="flex-row justify-between items-end">
+            <Bone w="55%" h={34} r={10} on="card" />
+            <Bone w={72} h={30} on="card" />
+          </View>
+          <Bone h={10} r={5} on="card" />
+          <View className="flex-row justify-between">
+            <Bone w={90} h={13} on="card" />
+            <Bone w={40} h={13} on="card" />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
+  )
+}
+
+/** One goal while it loads: title, the value card and the picks card. */
+export function GoalSkeleton() {
+  return (
+    <SkeletonGroup label="Loading goal" className="gap-3 pt-2">
+      <View className="gap-2 mb-1">
+        <Bone w="60%" h={28} r={10} />
+        <Bone w="45%" h={14} />
+      </View>
+      <View className="bg-card rounded-[28px] p-[18px] gap-3">
+        <Bone w={80} h={11} on="card" />
+        <Bone w="50%" h={44} r={12} on="card" />
+        <Bone h={120} r={14} on="card" />
+        <Bone h={10} r={5} on="card" />
+      </View>
+      <View className="bg-card rounded-[28px] p-[18px] gap-3">
+        <Bone w="35%" h={16} on="card" />
+        {[0, 1].map((i) => (
+          <View key={i} className="flex-row items-center gap-3">
+            <Bone w={36} h={36} r={18} on="card" />
+            <View className="flex-1 gap-1.5">
+              <Bone w="30%" h={14} on="card" />
+              <Bone w="50%" h={12} on="card" />
+            </View>
+            <Bone w={56} h={14} on="card" />
+          </View>
+        ))}
+      </View>
+    </SkeletonGroup>
+  )
+}
+
+/** Token rows while prices load, in the same shape as a token row. */
+export function TokenListSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <SkeletonGroup label="Loading tokens" className="gap-1">
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} className="flex-row items-center gap-3 py-2.5">
+          <Bone w={42} h={42} r={21} />
+          <View className="flex-1 gap-1.5">
+            <Bone w="25%" h={15} />
+            <Bone w="45%" h={12} />
+          </View>
+          <View className="items-end gap-1.5">
+            <Bone w={64} h={15} />
+            <Bone w={40} h={12} />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
+  )
+}
+
+/** Activity rows while they load. */
+export function ActivitySkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <SkeletonGroup label="Loading activity" className="gap-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} className="bg-card rounded-[22px] px-4 py-3.5 gap-2">
+          <View className="flex-row justify-between">
+            <Bone w="35%" h={15} on="card" />
+            <Bone w={64} h={11} on="card" />
+          </View>
+          <Bone w="70%" h={14} on="card" />
+          <Bone w="40%" h={11} on="card" />
+        </View>
+      ))}
+    </SkeletonGroup>
+  )
+}
 
 export function Loading({ label }: { label?: string }) {
   return (

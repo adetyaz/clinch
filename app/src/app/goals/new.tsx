@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
 import { TokenPicker } from '../../components/token-picker'
@@ -15,6 +15,7 @@ import {
   JarBar,
   Label,
   Legend,
+  Press,
   RiskDot,
   Row,
   Screen,
@@ -41,8 +42,9 @@ function parseMoney(s: string): number {
 }
 
 export default function NewGoal() {
+  const params = useLocalSearchParams<{ name?: string }>()
   const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(params.name ?? '')
   const [target, setTarget] = useState('')
   const [days, setDays] = useState(182)
   const [deposit, setDeposit] = useState('')
@@ -172,6 +174,17 @@ export default function NewGoal() {
           hint={`You have ${usd(balance)} test USDC`}
           error={touched ? errors.deposit : null}
         />
+        {me.data && (balance <= 0 || depositUsd > balance) ? (
+          <Press
+            onPress={() => router.push('/faucet')}
+            accessibilityRole="button"
+            className="self-start flex-row items-center bg-safe-soft rounded-full px-4 h-10 -mt-1"
+          >
+            <T w={600} className="text-safe text-sm">
+              Get free test USDC
+            </T>
+          </Press>
+        ) : null}
 
         <Card className="gap-3 mt-1">
           <View className="flex-row justify-between items-center">

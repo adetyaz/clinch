@@ -1,5 +1,4 @@
-/** Push: ask once after sign-in, send the Expo token to the API. */
-import Constants from 'expo-constants'
+/** Push: ask once after sign-in, send the phone's Firebase token to the API. */
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { AndroidImportance } from 'expo-notifications'
@@ -32,8 +31,9 @@ async function register(): Promise<PushState> {
   if (status !== 'granted') return 'denied'
   if (!Device.isDevice && Platform.OS !== 'android') return 'unavailable'
   try {
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId
-    const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)
+    // The phone's own Firebase token: the API sends through Firebase directly, no Expo account.
+    const { data } = await Notifications.getDevicePushTokenAsync()
+    if (typeof data !== 'string' || !data) return 'unavailable'
     await api.registerPush(data)
     return 'granted'
   } catch (e) {
