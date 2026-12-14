@@ -12,6 +12,7 @@ import { ataAddress, faucetPda } from './solana/pdas'
 import { decodeFaucetRecord, tokenAccountAmount } from './solana/program'
 import { activityAmount, amountFromSummary } from './services/activity'
 import { nameFromSkr, readProfile, saveProfile, seekerId } from './services/profile'
+import { priceChart } from './coingecko/chart'
 import { runCoach } from './services/coach'
 import { ATTRIBUTION, detailDto, goalRow, goalRowsFor, optionDto, sparksFor, summaryDto, valueGoals } from './services/goals'
 import { build, send, UserError } from './services/txbuilder'
@@ -118,6 +119,14 @@ export function createApp() {
   app.get('/tokens', async (c) => {
     const r = await listTokens({ categoryId: c.req.query('category') || null, q: c.req.query('q'), page: Number(c.req.query('page') ?? 1) })
     return c.json({ ...r, attribution: ATTRIBUTION })
+  })
+
+  /** Price history for the token page. range: 1d, 7d, 30d or 1y. */
+  app.get('/tokens/:id/chart', async (c) => {
+    const range = z.enum(['1d', '7d', '30d', '1y']).catch('30d').parse(c.req.query('range'))
+    const chart = await priceChart(c.req.param('id'), range)
+    if (!chart) return c.json({ error: 'No price history for this token' }, 404)
+    return c.json({ ...chart, attribution: ATTRIBUTION })
   })
 
   app.get('/tokens/:id', async (c) => {

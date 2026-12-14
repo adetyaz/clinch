@@ -22,7 +22,7 @@ const cache = new Map<string, Entry<unknown>>()
 const inflight = new Map<string, Promise<unknown>>()
 
 /** Cached GET. On failure, serves the last good value if it's not older than `staleMs`. */
-async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, staleMs = 30 * 60_000): Promise<{ value: T; at: number; stale: boolean }> {
+export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, staleMs = 30 * 60_000): Promise<{ value: T; at: number; stale: boolean }> {
   const hit = cache.get(key) as Entry<T> | undefined
   const now = Date.now()
   if (hit && now - hit.at < ttlMs) return { value: hit.value, at: hit.at, stale: false }
