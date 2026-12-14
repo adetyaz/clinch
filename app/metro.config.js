@@ -5,6 +5,12 @@ const path = require('path')
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname)
 
+// pnpm keeps packages outside the project (virtualStoreDir C:/clp, see
+// pnpm-workspace.yaml), so walking up from a package no longer reaches this
+// app's node_modules. Files that import something their package doesn't
+// declare (assets import react-native/asset-registry) fall back to here.
+config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')]
+
 // Apply uniwind modifications before exporting
 const uniwindConfig = withUniwindConfig(config, {
   // relative path to your global.css file
