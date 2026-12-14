@@ -10,6 +10,7 @@ import { sql } from './db'
 import { explorerTx, fetchAccounts, globals, programId, readConfig } from './solana/chain'
 import { ataAddress, faucetPda } from './solana/pdas'
 import { decodeFaucetRecord, tokenAccountAmount } from './solana/program'
+import { activityAmount, amountFromSummary } from './services/activity'
 import { runCoach } from './services/coach'
 import { ATTRIBUTION, detailDto, goalRow, goalRowsFor, optionDto, sparksFor, summaryDto, valueGoals } from './services/goals'
 import { build, send, UserError } from './services/txbuilder'
@@ -153,15 +154,20 @@ export function createApp() {
     const goalId = c.req.query('goalId')
     const wallet = c.get('wallet')
     const rows = goalId
-      ? await sql()<{ signature: string; kind: string; status: string; goal_id: string | null; detail: { summary?: string; goalId?: string }; at: Date; name: string | null }[]>`
+      ? await sql()<{ signature: string; kind: string; status: string; goal_id: string | null; detail: { summary?: string; goalId?: string; amountUsd?: number }; at: Date; name: string | null }[]>`
           select t.*, g.name from txs t left join goals g on g.id = coalesce(t.goal_id, t.detail->>'goalId')
           where (t.goal_id = ${goalId} or t.detail->>'goalId' = ${goalId}) and (g.owner = ${wallet} or t.wallet = ${wallet})
           order by t.at desc limit 100`
-      : await sql()<{ signature: string; kind: string; status: string; goal_id: string | null; detail: { summary?: string; goalId?: string }; at: Date; name: string | null }[]>`
+      : await sql()<{ signature: string; kind: string; status: string; goal_id: string | null; detail: { summary?: string; goalId?: string; amountUsd?: number }; at: Date; name: string | null }[]>`
           select t.*, g.name from txs t left join goals g on g.id = coalesce(t.goal_id, t.detail->>'goalId')
           where t.wallet = ${wallet} or g.owner = ${wallet}
           order by t.at desc limit 100`
+    // Older faucet rows have no stored amount; the claim size comes from the program config.
+    const needsFaucet = rows.some((r) => r.kind === 'faucet' && r.detail.amountUsd == null && amountFromSummary(r.detail.summary) == null)
+    const cfg = needsFaucet ? await readConfig() : null
+    const faucetUsd = cfg ? Number(cfg.faucetAmount) / 1e6 : null
     const items: ActivityItem[] = rows.map((r) => ({
+      ...activityAmount(r.kind, r.detail, faucetUsd),
       signature: r.signature,
       kind: r.kind,
       status: r.status as ActivityItem['status'],

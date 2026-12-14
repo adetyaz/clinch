@@ -175,6 +175,10 @@ export interface ActivityItem {
   summary: string
   at: string
   explorerUrl: string
+  /** Dollars moved, or null when unknown (older Grow buys) or not money (settings, clinch). */
+  amountUsd: number | null
+  /** From the wallet's side: in (claims, withdrawals), out (into a goal), move (between Safe and Grow). */
+  flow: 'in' | 'out' | 'move' | null
 }
 
 export interface ApiErrorBody {

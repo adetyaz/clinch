@@ -17,6 +17,7 @@ import {
   globals,
   newBuildId,
   programErrorName,
+  readConfig,
   sendWire,
   simulate,
   type Built,
@@ -56,6 +57,8 @@ const MAX_BUYS_PER_TX = 3
 interface PendingTx extends Built {
   kind: string
   summary: string
+  /** Dollars this transaction moves, for the activity list. */
+  amountUsd?: number
 }
 
 interface PendingBuild {
@@ -113,15 +116,15 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
   let onConfirmed: PendingBuild['onConfirmed']
   let summary = ''
 
-  const push = async (ixs: Instruction[], kind: string, desc: string, cu?: number) => {
-    txs.push({ ...(await buildPartial(ixs, desc, { computeUnits: cu })), kind, summary: desc })
+  const push = async (ixs: Instruction[], kind: string, desc: string, cu?: number, amountUsd?: number) => {
+    txs.push({ ...(await buildPartial(ixs, desc, { computeUnits: cu })), kind, summary: desc, amountUsd })
   }
 
   /** Rebalance instructions for a set of buys/sells, chunked into transactions. */
   const rebalances = async (
     goal: Address,
     rentReceiver: Address,
-    moves: { coingeckoId: string; side: 'buy' | 'sell'; amount: bigint; price: bigint }[],
+    moves: { coingeckoId: string; side: 'buy' | 'sell'; amount: bigint; price: bigint; usd: number }[],
     priceTs: bigint,
     kind: string,
     describe: (n: number) => string,
@@ -155,12 +158,14 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
     }
     for (let i = 0; i < ixs.length; i += MAX_BUYS_PER_TX) {
       const chunk = ixs.slice(i, i + MAX_BUYS_PER_TX)
-      await push(chunk, kind, describe(chunk.length), 200_000 * chunk.length)
+      const usd = moves.slice(i, i + MAX_BUYS_PER_TX).reduce((s, m) => s + m.usd, 0)
+      await push(chunk, kind, describe(chunk.length), 200_000 * chunk.length, usd)
     }
   }
 
   switch (req.kind) {
     case 'faucet': {
+      const cfg = await readConfig()
       await push(
         [
           faucetIx({
@@ -176,6 +181,8 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
         ],
         'faucet',
         'Claimed test USDC',
+        undefined,
+        cfg ? Number(cfg.faucetAmount) / 1e6 : undefined,
       )
       summary = 'Get test USDC'
       break
@@ -217,6 +224,8 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
         ],
         'create_goal',
         `Created ${name} with ${fmt(req.depositUsd)}`,
+        undefined,
+        req.depositUsd,
       )
 
       const picks = req.picks.filter((p) => p.usd >= 0.01)
@@ -229,7 +238,7 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
           const pr = prices.get(p.coingeckoId)
           if (!pr) throw new UserError(`No CoinGecko price for ${p.coingeckoId}`)
           await ensureMirror(p.coingeckoId, pr.usd)
-          moves.push({ coingeckoId: p.coingeckoId, side: 'buy' as const, amount: usdToBase(p.usd), price: priceToScaled(pr.usd) })
+          moves.push({ coingeckoId: p.coingeckoId, side: 'buy' as const, amount: usdToBase(p.usd), price: priceToScaled(pr.usd), usd: p.usd })
         }
         await rebalances(goal, pa.address, moves, BigInt(Math.floor(at / 1000)), 'buy', (n) => `Bought ${n} Grow pick${n > 1 ? 's' : ''}`)
         meta = await Promise.all(picks.map((p) => pickMeta(p.coingeckoId)))
@@ -260,6 +269,8 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
         [depositIx({ program: g.program, owner, config: g.config, goal: c.address, usdcMint: g.usdcMint, ownerUsdc, safe: c.safe, amount: usdToBase(req.usd) })],
         'deposit',
         `Topped up ${fmt(req.usd)}`,
+        undefined,
+        req.usd,
       )
       summary = `Top up ${fmt(req.usd)}`
       break
@@ -279,7 +290,7 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
         const pr = prices.get(p.coingeckoId)
         if (!pr) throw new UserError(`No CoinGecko price for ${p.coingeckoId}`)
         await ensureMirror(p.coingeckoId, pr.usd)
-        moves.push({ coingeckoId: p.coingeckoId, side: 'buy' as const, amount: usdToBase(p.usd), price: priceToScaled(pr.usd) })
+        moves.push({ coingeckoId: p.coingeckoId, side: 'buy' as const, amount: usdToBase(p.usd), price: priceToScaled(pr.usd), usd: p.usd })
       }
       const spend = moves.reduce((s, m) => s + m.amount, 0n)
       if (spend > c.safeAmount) throw new UserError('Not enough in Safe for that.')
@@ -315,8 +326,9 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
         const price = priceToScaled(pr.usd)
         const amount = sellAmount(p, price, f.usd, f.all)
         if (amount === 0n) continue
-        totalUsdc += tokensToUsdc(amount, price, p.decimals)
-        moves.push({ coingeckoId: f.coingeckoId, side: 'sell' as const, amount, price })
+        const usdc = tokensToUsdc(amount, price, p.decimals)
+        totalUsdc += usdc
+        moves.push({ coingeckoId: f.coingeckoId, side: 'sell' as const, amount, price, usd: Number(usdc) / 1e6 })
         names.push(f.coingeckoId)
       }
       if (moves.length === 0) throw new UserError('Nothing to move')
@@ -347,6 +359,8 @@ export async function build(wallet: string, req: BuildRequest): Promise<BuildRes
         [withdrawIx({ program: g.program, owner, config: g.config, goal: c.address, usdcMint: g.usdcMint, safe: c.safe, ownerUsdc, early: req.early })],
         'withdraw',
         `Withdrew ${fmt(Number(c.safeAmount) / 1e6)}`,
+        undefined,
+        Number(c.safeAmount) / 1e6,
       )
       onConfirmed = async () => {
         await sql()`update goals set status = 'withdrawn' where id = ${c.address}`
@@ -447,10 +461,10 @@ export async function send(wallet: string, buildId: string, signed: string[]): P
     try {
       const sig = await sendWire(wire)
       signatures.push(sig)
-      await recordTx(sig, b.goalId ?? null, wallet, t.kind, 'confirmed', { summary: t.summary })
+      await recordTx(sig, b.goalId ?? null, wallet, t.kind, 'confirmed', { summary: t.summary, amountUsd: t.amountUsd })
     } catch (e) {
       const sig = e instanceof ChainTxError ? e.signature : null
-      if (sig) await recordTx(sig, b.goalId ?? null, wallet, t.kind, 'failed', { summary: t.summary, error: String(e) }).catch(() => {})
+      if (sig) await recordTx(sig, b.goalId ?? null, wallet, t.kind, 'failed', { summary: t.summary, amountUsd: t.amountUsd, error: String(e) }).catch(() => {})
       const name = programErrorName(String(e instanceof Error ? e.message : e))
       const reason = name ? friendly(name) : 'Devnet is busy. Try again in a minute.'
       // The goal was created and funded, only the pick buys failed: report success with a warning.
