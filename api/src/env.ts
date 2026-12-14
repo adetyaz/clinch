@@ -19,7 +19,8 @@ const schema = z.object({
   GROQ_API_KEY: z.string().optional(),
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
 
-  EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** Firebase service account key (the JSON file, as JSON or base64). Without it, no pushes are sent. */
+  FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
   JWT_SECRET: z.string().min(32),
   /** Domain the app puts in its Sign-In With Solana message. */
   SIWS_DOMAIN: z.string().default('clinch.app'),
