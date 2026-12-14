@@ -192,16 +192,67 @@ export async function coin(id: string) {
 // ------------------------------------------------------------------ on-chain (Solana)
 
 interface PoolsResponse {
-  data: { id: string; attributes: { address: string; name: string; reserve_in_usd: string | null } }[]
+  data: {
+    id: string
+    attributes: { address: string; name: string; reserve_in_usd: string | null; volume_usd?: { h24?: string | null } }
+    relationships?: {
+      dex?: { data?: { id: string } }
+      base_token?: { data?: { id: string } }
+      quote_token?: { data?: { id: string } }
+    }
+  }[]
 }
+
+export interface Pool {
+  address: string
+  name: string
+  reserveUsd: number
+  volume24hUsd: number
+  dex: string | null
+  /** Mint addresses, without GeckoTerminal's "solana_" prefix. */
+  base: string | null
+  quote: string | null
+}
+
+const mint = (id: string | undefined) => (id ? id.replace(/^solana_/, '') : null)
 
 /** Top Solana pools for a token mint, deepest first. */
 export async function solanaPools(tokenAddress: string) {
-  return cached(`pools:${tokenAddress}`, 10 * 60_000, async () => {
+  return cached(`pools:${tokenAddress}`, 10 * 60_000, async (): Promise<Pool[]> => {
     const r = await cgGet<PoolsResponse>(`/onchain/networks/solana/tokens/${tokenAddress}/pools`, { page: 1 })
     return r.data
-      .map((p) => ({ address: p.attributes.address, name: p.attributes.name, reserveUsd: Number(p.attributes.reserve_in_usd ?? 0) }))
+      .map((p) => ({
+        address: p.attributes.address,
+        name: p.attributes.name,
+        reserveUsd: Number(p.attributes.reserve_in_usd ?? 0),
+        volume24hUsd: Number(p.attributes.volume_usd?.h24 ?? 0) || 0,
+        dex: p.relationships?.dex?.data?.id ?? null,
+        base: mint(p.relationships?.base_token?.data?.id),
+        quote: mint(p.relationships?.quote_token?.data?.id),
+      }))
       .sort((a, b) => b.reserveUsd - a.reserveUsd)
+  })
+}
+
+interface OnchainPriceResponse {
+  data?: {
+    attributes?: {
+      token_prices?: Record<string, string | null>
+      h24_volume_usd?: Record<string, string | null>
+    }
+  }
+}
+
+/** Solana DEX price and 24h DEX volume for one mint (GeckoTerminal). */
+export async function solanaTokenPrice(address: string) {
+  return cached(`onchain-price:${address}`, 60_000, async () => {
+    const r = await cgGet<OnchainPriceResponse>(`/onchain/simple/networks/solana/token_price/${address}`, { include_24hr_vol: true })
+    const pick = (m: Record<string, string | null> | undefined) => {
+      const k = Object.keys(m ?? {}).find((x) => x.toLowerCase() === address.toLowerCase())
+      const v = k ? Number(m![k]) : NaN
+      return Number.isFinite(v) && v > 0 ? v : null
+    }
+    return { priceUsd: pick(r.data?.attributes?.token_prices), volume24hUsd: pick(r.data?.attributes?.h24_volume_usd) }
   })
 }
 

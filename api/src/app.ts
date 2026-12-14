@@ -4,7 +4,7 @@ import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
 import { z } from 'zod'
 import { createNonce, isAddress, requireWallet, verifySignIn, type AuthEnv } from './auth'
-import { CoinGeckoError } from './coingecko/client'
+import { CoinGeckoError, coin } from './coingecko/client'
 import { featuredCategories, listTokens, tokenDetail } from './coingecko/tokens'
 import { sql } from './db'
 import { explorerTx, fetchAccounts, globals, programId, readConfig } from './solana/chain'
@@ -13,6 +13,7 @@ import { decodeFaucetRecord, tokenAccountAmount } from './solana/program'
 import { activityAmount, amountFromSummary } from './services/activity'
 import { nameFromSkr, readProfile, saveProfile, seekerId } from './services/profile'
 import { priceChart } from './coingecko/chart'
+import { RWA_TYPES, listRwas, rwaChart, rwaDetail, tokenMarket } from './coingecko/rwa'
 import { runCoach } from './services/coach'
 import { ATTRIBUTION, detailDto, goalRow, goalRowsFor, optionDto, sparksFor, summaryDto, valueGoals } from './services/goals'
 import { build, send, UserError } from './services/txbuilder'
@@ -129,9 +130,43 @@ export function createApp() {
     return c.json({ ...chart, attribution: ATTRIBUTION })
   })
 
+  /** Token page extras: chains, the tokenized asset it tracks, and its Solana DEX price and pools. */
+  app.get('/tokens/:id/market', async (c) => {
+    const cd = (await coin(c.req.param('id'))).value
+    const price = cd.market_data?.current_price?.usd
+    if (!price || price <= 0) return c.json({ error: 'No CoinGecko price for this token' }, 404)
+    const m = await tokenMarket(
+      { id: cd.id, name: cd.name, price, platforms: cd.platforms ?? {}, categories: cd.categories ?? [] },
+      c.req.query('rwa') || null,
+    )
+    return c.json({ ...m, attribution: ATTRIBUTION })
+  })
+
   app.get('/tokens/:id', async (c) => {
     const d = await tokenDetail(c.req.param('id'))
     if (!d) return c.json({ error: 'No CoinGecko price for this token' }, 404)
+    return c.json({ ...d, attribution: ATTRIBUTION })
+  })
+
+  // ---------------------------------------------------------------- tokenized assets (public)
+
+  /** Stocks, ETFs or commodities, or a search across all of them. */
+  app.get('/rwas', async (c) => {
+    const type = z.enum(RWA_TYPES).catch('stock').parse(c.req.query('type'))
+    const r = await listRwas({ type, q: c.req.query('q'), page: Number(c.req.query('page') ?? 1) })
+    return c.json({ ...r, attribution: ATTRIBUTION })
+  })
+
+  app.get('/rwas/:id/chart', async (c) => {
+    const range = z.enum(['1d', '7d', '30d', '1y']).catch('30d').parse(c.req.query('range'))
+    const chart = await rwaChart(c.req.param('id'), range)
+    if (!chart) return c.json({ error: 'No price history for this asset' }, 404)
+    return c.json({ ...chart, attribution: ATTRIBUTION })
+  })
+
+  app.get('/rwas/:id', async (c) => {
+    const d = await rwaDetail(c.req.param('id'))
+    if (!d) return c.json({ error: 'No tokenized price for this asset' }, 404)
     return c.json({ ...d, attribution: ATTRIBUTION })
   })
 
