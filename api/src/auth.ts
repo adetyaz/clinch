@@ -31,10 +31,12 @@ export function isAddress(s: string): boolean {
   }
 }
 
+const SIGN_IN = 'Clinch wants you to sign in with your Solana account:'
+
 /** The exact text the wallet signs (SIWS-style). The app shows it as-is. */
-export function siwsMessage(domain: string, wallet: string, nonce: string, issuedAt: string): string {
+export function siwsMessage(wallet: string, nonce: string, issuedAt: string): string {
   return [
-    `${domain} wants you to sign in with your Solana account:`,
+    SIGN_IN,
     wallet,
     '',
     'Sign in to Clinch. This is free and sends nothing.',
@@ -49,7 +51,7 @@ export async function createNonce(wallet: string) {
   const issuedAt = new Date().toISOString()
   await sql()`insert into auth_nonces (nonce, wallet) values (${nonce}, ${wallet})`
   await sql()`delete from auth_nonces where created_at < now() - interval '1 hour'`
-  return { nonce, issuedAt, domain: env().SIWS_DOMAIN, message: siwsMessage(env().SIWS_DOMAIN, wallet, nonce, issuedAt) }
+  return { nonce, issuedAt, message: siwsMessage(wallet, nonce, issuedAt) }
 }
 
 /** Accepts base58 or base64 encodings for the signature and message. */
@@ -72,7 +74,7 @@ export async function verifySignIn(input: { wallet: string; message: string; sig
   const nonce = /Nonce: ([0-9a-f]+)/.exec(text)?.[1]
   if (!nonce) return { ok: false as const, error: 'Message has no nonce' }
   if (!text.includes(input.wallet)) return { ok: false as const, error: 'Message is for another wallet' }
-  if (!text.startsWith(`${env().SIWS_DOMAIN} wants you to sign in`)) return { ok: false as const, error: 'Wrong domain' }
+  if (!text.startsWith(SIGN_IN)) return { ok: false as const, error: 'Not a Clinch sign-in message' }
 
   const [row] = await sql()<{ wallet: string; created_at: Date }[]>`delete from auth_nonces where nonce = ${nonce} returning wallet, created_at`
   if (!row || row.wallet !== input.wallet) return { ok: false as const, error: 'Unknown or used nonce' }

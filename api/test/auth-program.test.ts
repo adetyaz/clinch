@@ -14,7 +14,7 @@ function keypair() {
 describe('sign-in signature check', () => {
   it('accepts a real Ed25519 signature and rejects tampering', () => {
     const k = keypair()
-    const msg = new TextEncoder().encode(siwsMessage('clinch.app', k.address, 'abc123', '2026-12-11T00:00:00Z'))
+    const msg = new TextEncoder().encode(siwsMessage(k.address, 'abc123', '2026-12-11T00:00:00Z'))
     const sig = new Uint8Array(sign(null, msg, k.privateKey))
     expect(verifyEd25519(msg, sig, k.raw)).toBe(true)
     const bad = msg.slice()

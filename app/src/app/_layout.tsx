@@ -31,7 +31,7 @@ SplashScreen.setOptions({ duration: 200, fade: true })
 const devnet = createSolanaDevnet(
   process.env.EXPO_PUBLIC_RPC_URL ? { url: process.env.EXPO_PUBLIC_RPC_URL } : undefined,
 )
-export const identity: AppIdentity = { name: 'Clinch', uri: 'https://clinch.app', icon: 'favicon.ico' }
+export const identity: AppIdentity = { name: 'Clinch' }
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 20_000 } },

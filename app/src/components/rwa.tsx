@@ -46,19 +46,21 @@ export function TypeTabs({ value, onChange }: { value: RwaType; onChange: (t: Rw
       {(Object.keys(TYPE_LABEL) as RwaType[]).map((k) => {
         const on = k === value
         return (
-          <Press
-            key={k}
-            static
-            onPress={() => onChange(k)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            className={`flex-1 items-center py-[7px] rounded-full ${on ? 'bg-paper' : ''}`}
-            style={on ? { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : undefined}
-          >
-            <T w={600} className={`text-[13px] ${on ? 'text-ink' : 'text-muted'}`}>
-              {TYPE_LABEL[k]}
-            </T>
-          </Press>
+          // Press styles its inner view, so the equal widths have to come from this wrapper.
+          <View key={k} className="flex-1">
+            <Press
+              static
+              onPress={() => onChange(k)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              className={`items-center py-[7px] rounded-full ${on ? 'bg-paper' : ''}`}
+              style={on ? { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : undefined}
+            >
+              <T w={600} className={`text-[13px] ${on ? 'text-ink' : 'text-muted'}`}>
+                {TYPE_LABEL[k]}
+              </T>
+            </Press>
+          </View>
         )
       })}
     </View>

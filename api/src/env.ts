@@ -22,8 +22,6 @@ const schema = z.object({
   /** Firebase service account key (the JSON file, as JSON or base64). Without it, no pushes are sent. */
   FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
   JWT_SECRET: z.string().min(32),
-  /** Domain the app puts in its Sign-In With Solana message. */
-  SIWS_DOMAIN: z.string().default('clinch.app'),
 
   COACH_CRON: z.string().default('*/15 * * * *'),
   /** Turn the coach timer off (e.g. when running several API instances). */
