@@ -45,11 +45,16 @@ CoinGecko data drives every decision in Clinch. The app never calls CoinGecko it
 | Categories: Popular, Memecoins, Gold, Stocks, Real-world assets, DeFi, AI, Layer 1, Solana ecosystem. Resolved by name at runtime. | `/coins/categories/list` |
 | Search any token by name | `/search` |
 | Token detail, categories and Solana contract address | `/coins/{id}` |
+| Price charts on token pages | `/coins/{id}/market_chart` |
+| **Tokenized stocks, ETFs and commodities:** browse and search assets, and compare every token of one asset with the average price | `/rwas/list`, `/rwas/markets`, `/rwas/{id}`, `/rwas/{id}/market_chart` |
+| DEX price of a token on Solana | `/onchain/simple/networks/solana/token_price/{address}` |
 | **Real liquidity** of the token, used for risk labels and "liquidity drain" danger alerts | `/onchain/networks/solana/tokens/{address}/pools` |
 | **Sell pressure:** buys vs sells in the last hour on the top pool | `/onchain/networks/solana/pools/{pool}/trades` |
 | Holder concentration (top 10 holders' share), on plans that include it | `/onchain/networks/solana/tokens/{address}/top_holders` |
 
 **Risk labels** (low, medium, high) combine price swings over 24h, 7d and 30d with market cap, real on-chain liquidity, holder spread and category. Memecoins and thin tokens are marked high risk, and the app warns before you add one: "This token's real liquidity is $40k. Big swings are likely."
+
+**Tokenized assets.** One stock can have several tokens from different issuers at different prices. Pick "Apple" and Clinch shows each token, its issuer, whether it's on Solana, and how far its price is from CoinGecko's average across that asset's tokens. That average is the reference price, not the stock exchange price.
 
 **Danger alerts** fire on a 24h drop of 20% or more, liquidity falling by more than 30%, or sells above 3x buys (and at least $5k) in the last hour.
 
@@ -66,7 +71,7 @@ Every screen that shows CoinGecko data says "Data provided by CoinGecko" and lin
   - `connect` to connect the wallet.
   - `signMessage` for Sign-In With Solana. You sign a short message once and the backend verifies the Ed25519 signature. Nothing is spent.
   - `signTransactions` for every money move: get test USDC, create a goal, deposit, buy a pick, move to Safe, clinch, withdraw, change settings.
-- **Native Android only.** Expo dev client and release APK, with Android push notifications (Expo push and FCM) for coach alerts, plus haptics on confirm.
+- **Native Android only.** Expo dev client and release APK, with Android push notifications (Firebase Cloud Messaging, sent straight from the Clinch API) for coach alerts, plus haptics on confirm.
 - **No SOL needed.** The backend pays fees and rent on devnet, so a fresh wallet can run the whole flow.
 - **Any MWA wallet works:** Seed Vault on Seeker, or Phantom and Solflare on any Android phone.
 
@@ -87,7 +92,7 @@ Quotes are valid for about 2 minutes. If the wallet takes longer, the app says "
 ```
 Android app (Expo)  ──HTTPS──▶  Clinch API (Node, Hono)  ──▶  CoinGecko API
    │  MWA                            │   coach (cron, every 15 min)
-   ▼                                 │   Postgres, Expo push, Groq (wording only)
+   ▼                                 │   Postgres, Firebase push, Groq (wording only)
  Wallet                              ▼
                               Solana devnet: Clinch program (Anchor)
 ```
