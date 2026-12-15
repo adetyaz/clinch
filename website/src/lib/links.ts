@@ -1,6 +1,5 @@
-// TODO: replace with the real APK download URL once it is published.
-// Every "Download" button on the site uses this constant.
-export const APK_URL = '/#get-clinch';
+// The APK from the newest GitHub release. Every "Download" button on the site uses this constant.
+export const APK_URL = 'https://github.com/adetyaz/clinch/releases/latest/download/clinch.apk';
 
 // TODO: replace with the Clinch listing on the Solana dApp Store once it is live.
 export const DAPP_STORE_URL = '/#get-clinch';
