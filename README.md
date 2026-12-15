@@ -6,7 +6,7 @@ Clinch is an Android app for saving toward a real goal, such as a trip, rent or 
 
 Built for Long Tail (CoinGecko API x Superteam), Seeker Mobile Apps track. Runs on Solana devnet with test money.
 
-- **APK:** _link to GitHub release_
+- **APK:** [Download clinch.apk](https://github.com/adetyaz/clinch/releases/latest/download/clinch.apk) (Android, arm64)
 - **Demo video:** _link_
 
 | Goals | Goal detail | Coach | Clinched |
