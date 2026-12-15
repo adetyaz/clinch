@@ -1,11 +1,17 @@
-/** Browse CoinGecko categories or search, with price, 24h change and risk label. */
+/**
+ * Browse CoinGecko categories or search, with price, 24h change and risk label.
+ * The Tokenized chip lists stocks, ETFs and commodities; tapping one asks which of its
+ * tokens to buy (Apple → AAPLx, Ondo's AAPLon...).
+ */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Animated, Image, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { api } from '../lib/api'
-import type { TokenDto } from '../lib/api-types'
+import type { RwaRowDto, RwaType, TokenDto } from '../lib/api-types'
 import { price } from '../lib/format'
 import { DUR, EASE_ICON, useReducedMotion } from '../lib/motion'
+import { AssetChooser } from './asset-chooser'
+import { AssetRow, TOKENIZED, TypeTabs, useRwas, withTokenized } from './rwa'
 import {
   Change,
   Chip,
@@ -50,6 +56,8 @@ export function TokenPicker({
   held?: string[]
 }) {
   const [category, setCategory] = useState<string | null>(null)
+  const [type, setType] = useState<RwaType>('stock')
+  const [chooser, setChooser] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [checking, setChecking] = useState<string | null>(null)
   const [limitMsg, setLimitMsg] = useState<string | null>(null)
@@ -57,15 +65,21 @@ export function TokenPicker({
   const cats = useQuery({ queryKey: ['categories'], queryFn: api.categories, staleTime: 3_600_000 })
   const typed = q.trim().length >= 2 ? q.trim() : ''
   const search = useSettled(typed, 300)
+  const tokenized = category === TOKENIZED && !typed
   const tokens = useQuery({
     queryKey: ['tokens', search ? null : category, search],
     queryFn: () => api.tokens({ category: search ? null : category, q: search }),
     staleTime: TOKENS_STALE,
     // Keep the current list on screen while the next one loads.
     placeholderData: keepPreviousData,
+    enabled: !tokenized,
   })
+  const rwas = useRwas(type, search, tokenized || !!search)
+  const assets: RwaRowDto[] = tokenized || search ? (rwas.data?.assets ?? []) : []
   // Typing ahead of the settled search, or a new list on its way: dim the old one.
-  const refreshing = tokens.isPlaceholderData || typed !== search
+  const refreshing = (tokenized ? rwas.isPlaceholderData : tokens.isPlaceholderData) || typed !== search
+  const list = tokenized ? [] : (tokens.data?.tokens ?? [])
+  const pickedOf = (assetId: string) => selected.find((s) => s.asset?.id === assetId)
 
   // Load every category in the background, so tapping a chip shows its list at once.
   const qc = useQueryClient()
@@ -81,13 +95,14 @@ export function TokenPicker({
 
   const isSelected = (id: string) => selected.some((s) => s.id === id)
 
-  async function toggle(t: TokenDto) {
+  /** `base`: the picks to add to (a switch passes them without the token it replaces). */
+  async function toggle(t: TokenDto, base: TokenDto[] = selected) {
     setLimitMsg(null)
-    if (isSelected(t.id)) {
-      onChange(selected.filter((s) => s.id !== t.id))
+    if (base.some((s) => s.id === t.id)) {
+      onChange(base.filter((s) => s.id !== t.id))
       return
     }
-    const slotsUsed = new Set([...held, ...selected.map((s) => s.id)]).size
+    const slotsUsed = new Set([...held, ...base.map((s) => s.id)]).size
     if (!held.includes(t.id) && slotsUsed >= MAX_PICKS) {
       setLimitMsg(
         held.length
@@ -98,7 +113,7 @@ export function TokenPicker({
     }
     // Already in Grow: no need to warn again.
     if (held.includes(t.id)) {
-      onChange([...selected, t])
+      onChange([...base, t])
       return
     }
     // Always check the full risk (categories, liquidity, holders) before adding: the list
@@ -122,7 +137,13 @@ export function TokenPicker({
       )
       if (!ok) return
     }
-    onChange([...selected, detail ? { ...t, risk: detail.risk } : t])
+    onChange([...base, detail ? { ...t, risk: detail.risk } : t])
+  }
+
+  const current = chooser ? pickedOf(chooser) : undefined
+  const addFromAsset = (pick: TokenDto) => {
+    setChooser(null)
+    void toggle(pick, current ? selected.filter((s) => s.id !== current.id) : selected)
   }
 
   const slots = new Set([...held, ...selected.map((s) => s.id)]).size
@@ -134,13 +155,13 @@ export function TokenPicker({
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="Search any token"
+          placeholder="Search any token or stock"
           placeholderTextColor={COLOR.faint}
           autoCapitalize="none"
           autoCorrect={false}
           className="flex-1 text-base text-ink"
           style={{ fontFamily: FONT[400] }}
-          accessibilityLabel="Search any token"
+          accessibilityLabel="Search any token or stock"
         />
       </View>
       {!typed ? (
@@ -150,7 +171,7 @@ export function TokenPicker({
           contentContainerClassName="gap-2 pr-5"
           className="-mr-5"
         >
-          {(cats.data?.categories ?? [{ key: 'popular', label: 'Popular', categoryId: null }]).map((c) => (
+          {withTokenized(cats.data?.categories ?? [{ key: 'popular', label: 'Popular', categoryId: null }]).map((c) => (
             <Chip
               key={c.key}
               label={c.label}
@@ -161,15 +182,32 @@ export function TokenPicker({
         </ScrollView>
       ) : null}
 
+      {tokenized ? <TypeTabs value={type} onChange={setType} /> : null}
+
       <Label className="mt-1">
         {slots} of {MAX_PICKS} picked
       </Label>
       <ErrorText error={limitMsg} />
-      <ErrorText error={tokens.error ? "Can't load prices right now. Your money is safe. Try again shortly." : null} />
-      {tokens.isLoading ? <TokenListSkeleton /> : null}
-      {tokens.data?.stale ? <WarnText>Prices from a few minutes ago.</WarnText> : null}
-      {!tokens.isLoading && !refreshing && !tokens.error && (tokens.data?.tokens ?? []).length === 0 ? (
+      <ErrorText
+        error={(tokenized ? rwas.error : tokens.error) ? "Can't load prices right now. Your money is safe. Try again shortly." : null}
+      />
+      {(tokenized ? rwas.isLoading : tokens.isLoading) ? <TokenListSkeleton /> : null}
+      {(tokenized ? rwas.data?.stale : tokens.data?.stale) ? <WarnText>Prices from a few minutes ago.</WarnText> : null}
+      {!tokenized && !tokens.isLoading && !refreshing && !tokens.error && list.length === 0 && assets.length === 0 ? (
         <T className="text-muted py-6 text-center">No tokens match &ldquo;{q.trim()}&rdquo;.</T>
+      ) : null}
+
+      {assets.length ? (
+        <View style={{ opacity: refreshing ? 0.45 : 1 }} accessibilityState={{ busy: refreshing }}>
+          {typed ? (
+            <T w={700} className="text-[15px] mb-1">
+              Stocks, ETFs and commodities
+            </T>
+          ) : null}
+          {assets.map((a, i) => (
+            <AssetRow key={a.id} a={a} first={i === 0} chevron picked={pickedOf(a.id)} onPress={() => setChooser(a.id)} />
+          ))}
+        </View>
       ) : null}
 
       <View
@@ -177,7 +215,7 @@ export function TokenPicker({
         style={{ opacity: refreshing ? 0.45 : 1 }}
         accessibilityState={{ busy: refreshing }}
       >
-        {(tokens.data?.tokens ?? []).map((t) => (
+        {list.map((t) => (
           <TokenRow
             key={t.id}
             t={t}
@@ -189,6 +227,17 @@ export function TokenPicker({
         ))}
       </View>
       <CoinGeckoAttribution />
+      <AssetChooser
+        key={chooser ?? 'none'}
+        assetId={chooser}
+        current={current}
+        onAdd={addFromAsset}
+        onRemove={(p) => {
+          setChooser(null)
+          onChange(selected.filter((s) => s.id !== p.id))
+        }}
+        onClose={() => setChooser(null)}
+      />
     </View>
   )
 }

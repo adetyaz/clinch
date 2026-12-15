@@ -10,9 +10,13 @@ import type {
   GoalSummaryDto,
   Me,
   OptionDto,
+  RwaDetailDto,
+  RwasResponse,
+  RwaType,
   SendRequest,
   SendResponse,
   TokenDetailDto,
+  TokenMarketDto,
   TokensResponse,
 } from './api-types'
 
@@ -83,6 +87,18 @@ export const api = {
   token: (id: string) => request<TokenDetailDto>('GET', `/tokens/${encodeURIComponent(id)}`),
   chart: (id: string, range: ChartRange) =>
     request<ChartDto>('GET', `/tokens/${encodeURIComponent(id)}/chart?range=${range}`),
+  /** Token page extras: chains, the tokenized asset it tracks, Solana price and pools. */
+  tokenMarket: (id: string, rwa?: string | null) =>
+    request<TokenMarketDto>('GET', `/tokens/${encodeURIComponent(id)}/market${rwa ? `?rwa=${encodeURIComponent(rwa)}` : ''}`),
+
+  rwas: (p: { type: RwaType; q?: string }) => {
+    const qs = new URLSearchParams({ type: p.type })
+    if (p.q) qs.set('q', p.q)
+    return request<RwasResponse>('GET', `/rwas?${qs.toString()}`)
+  },
+  rwa: (id: string) => request<RwaDetailDto>('GET', `/rwas/${encodeURIComponent(id)}`),
+  rwaChart: (id: string, range: ChartRange) =>
+    request<ChartDto>('GET', `/rwas/${encodeURIComponent(id)}/chart?range=${range}`),
 
   goals: () => request<{ goals: GoalSummaryDto[] }>('GET', '/goals'),
   goal: (id: string) => request<GoalDetailDto>('GET', `/goals/${id}`),

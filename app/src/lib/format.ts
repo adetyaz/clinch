@@ -21,13 +21,16 @@ export function pct(n: number | null | undefined, digits = 1): string {
   return `${sign}${Math.abs(n).toFixed(digits)}%`
 }
 
-/** $944.2B, $2.97B, $12.4M; small values in full. */
+/** $944.2B, $12.4M, $277K, $1.6K; under $1,000 in full. */
 export function compactUsd(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—'
   const a = Math.abs(n)
-  if (a >= 1e12) return `${(n / 1e12).toFixed(2)}T`
-  if (a >= 1e9) return `${(n / 1e9).toFixed(1)}B`
-  if (a >= 1e6) return `${(n / 1e6).toFixed(1)}M`
+  const sign = n < 0 ? '−' : ''
+  if (a >= 1e12) return `${sign}${(a / 1e12).toFixed(2)}T`
+  if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(1)}B`
+  if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(1)}M`
+  if (a >= 1e4) return `${sign}${Math.round(a / 1e3)}K`
+  if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1)}K`
   return usd(n)
 }
 

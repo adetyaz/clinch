@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
+import { premiumAgainst, shortIssuer, SolanaTag } from '../../components/rwa'
 import { TokenPicker } from '../../components/token-picker'
 import {
   Button,
@@ -24,7 +25,7 @@ import {
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import type { TokenDto } from '../../lib/api-types'
-import { growCapPct, price, shortDate, usd } from '../../lib/format'
+import { compactUsd, growCapPct, price, shortDate, usd } from '../../lib/format'
 import { friendlyTxError, useTx } from '../../lib/tx'
 
 const DAY = 86_400_000
@@ -262,8 +263,7 @@ export default function NewGoal() {
         }
       >
         <T className="text-muted text-[15px] leading-6 -mt-2">
-          {usd(growUsd)} will be split evenly across your picks. Gold, stocks, memecoins: anything CoinGecko prices. Up
-          to 5.
+          {usd(growUsd)} will be split evenly across your picks. Crypto, gold, stocks and ETFs. Up to 5.
         </T>
         <TokenPicker selected={picks} onChange={setPicks} />
       </Screen>
@@ -322,7 +322,17 @@ export default function NewGoal() {
             <View key={p.id} className="flex-row justify-between items-center py-2">
               <View className="gap-1">
                 <T w={700}>{p.symbol.toUpperCase()}</T>
-                <RiskDot risk={p.risk.label} />
+                {p.asset ? (
+                  <View className="flex-row items-center gap-1.5">
+                    <T className="text-muted text-[12.5px]">
+                      {p.asset.name}
+                      {p.asset.issuer ? ` · ${shortIssuer(p.asset.issuer)}` : ''}
+                    </T>
+                    {p.asset.onSolana ? <SolanaTag /> : null}
+                  </View>
+                ) : (
+                  <RiskDot risk={p.risk.label} />
+                )}
               </View>
               <View className="items-end">
                 <T w={600}>{usd(perPick, { cents: true })}</T>
@@ -330,6 +340,16 @@ export default function NewGoal() {
               </View>
             </View>
           ))}
+          {picks
+            .filter((p) => p.asset && p.asset.premiumPct != null)
+            .map((p) => (
+              <View key={`note-${p.id}`} className="bg-paper rounded-[14px] px-3 py-2.5 mt-1">
+                <T className="text-muted text-[12.5px] leading-[18px]">
+                  {p.symbol.toUpperCase()} is {premiumAgainst(p.asset!.premiumPct!, `the average of ${p.asset!.name}'s ${p.asset!.tokens} tokens`)}.
+                  {p.asset!.biggestPoolUsd ? ` Biggest Solana pool ${compactUsd(p.asset!.biggestPoolUsd)}.` : ''}
+                </T>
+              </View>
+            ))}
           <CoinGeckoAttribution note="Bought at the live price when you sign" align="start" />
         </Card>
       ) : null}

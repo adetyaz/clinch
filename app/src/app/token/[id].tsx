@@ -2,12 +2,16 @@
  * A token's page: price, price line, stats and why it got its risk label.
  * Opened from Markets ("Add to a goal") or from a goal's pick (?goalId=…), which
  * adds what you hold in that goal and a Move to Safe for just this token.
+ * A tokenized token (?asset=… from its asset page, or found by the API) is compared with its
+ * asset's average; a token on Solana shows its DEX price and pools.
  */
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { PriceChart } from '../../components/price-chart'
+import { SolanaTag } from '../../components/rwa'
+import { AgainstCard, NotOnSolanaCard, OnSolanaCard, PoolsSection } from '../../components/token-market'
 import {
   Bone,
   Button,
@@ -79,8 +83,16 @@ function Holding({ pick, goalName, growUsd }: { pick: PickDto; goalName: string;
 }
 
 export default function TokenPage() {
-  const { id, goalId } = useLocalSearchParams<{ id: string; goalId?: string }>()
+  const { id, goalId, asset } = useLocalSearchParams<{ id: string; goalId?: string; asset?: string }>()
   const token = useQuery({ queryKey: ['token', id], queryFn: () => api.token(id), staleTime: 60_000 })
+  // Extras load on their own: the page shows without them, and they never block a buy.
+  const market = useQuery({
+    queryKey: ['token-market', id, asset ?? null],
+    queryFn: () => api.tokenMarket(id, asset),
+    staleTime: 60_000,
+  })
+  const m = market.data
+  const rwa = m?.rwa ?? null
   const goal = useQuery({
     queryKey: ['goals', goalId],
     queryFn: () => api.goal(goalId!),
@@ -188,6 +200,17 @@ export default function TokenPage() {
               {g.name}
             </T>
           </View>
+        ) : rwa ? (
+          <Press
+            onPress={() => router.push({ pathname: '/asset/[id]', params: { id: rwa.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${rwa.name}`}
+            className="bg-card rounded-full px-3 py-1.5"
+          >
+            <T w={600} className="text-muted text-[13px]">
+              {rwa.name}
+            </T>
+          </Press>
         ) : undefined
       }
       footer={footer}
@@ -201,6 +224,7 @@ export default function TokenPage() {
           <View className="flex-row items-center gap-1.5">
             <T className="text-muted text-[13px]">{t.symbol.toUpperCase()}</T>
             <RiskTag risk={t.risk.label} full />
+            {m?.solana ? <SolanaTag /> : null}
           </View>
         </View>
       </View>
@@ -235,6 +259,10 @@ export default function TokenPage() {
           ))
         : null}
 
+      {rwa ? <AgainstCard rwa={rwa} tokenPrice={t.price} /> : null}
+      {m?.solana ? <OnSolanaCard sol={m.solana} rwa={rwa} tokenPrice={t.price} /> : null}
+      {rwa && !m?.solana ? <NotOnSolanaCard rwa={rwa} chains={m?.chains ?? []} /> : null}
+
       <PriceChart id={t.id} />
 
       <View className="bg-card rounded-[18px] overflow-hidden">
@@ -258,6 +286,8 @@ export default function TokenPage() {
           <T className="text-muted text-[12.5px] leading-[18px]">{t.risk.reasons.map((r) => r.replace(/\.$/, '')).join('. ')}.</T>
         </View>
       ) : null}
+
+      {m?.solana ? <PoolsSection sol={m.solana} /> : null}
 
       {t.categories?.length ? (
         <View className="flex-row flex-wrap gap-1.5">

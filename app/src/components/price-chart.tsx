@@ -24,12 +24,13 @@ const PAD_Y = 6
 const PAD_X = 4
 const LABEL_W = 96
 
-export function PriceChart({ id }: { id: string }) {
+/** `asset`: a tokenized asset's line (the average of its tokens) instead of a coin's. */
+export function PriceChart({ id, asset }: { id: string; asset?: boolean }) {
   const [range, setRange] = useState<ChartRange>('30d')
   const [w, setW] = useState(0)
   const q = useQuery({
-    queryKey: ['chart', id, range],
-    queryFn: () => api.chart(id, range),
+    queryKey: [asset ? 'rwa-chart' : 'chart', id, range],
+    queryFn: () => (asset ? api.rwaChart(id, range) : api.chart(id, range)),
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   })

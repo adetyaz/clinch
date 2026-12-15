@@ -45,6 +45,20 @@ export interface TokenDto {
   change30dPct: number | null
   marketCapUsd: number | null
   risk: RiskDto
+  /** Set in the app when the pick came from a tokenized asset (Apple → AAPLx). Not sent by the API. */
+  asset?: PickedAsset
+}
+
+/** The tokenized asset behind a pick, for labels in the picker and on the review step. */
+export interface PickedAsset {
+  id: string
+  name: string
+  issuer: string | null
+  premiumPct: number | null
+  onSolana: boolean
+  biggestPoolUsd: number | null
+  /** How many tokens track the asset. */
+  tokens: number
 }
 
 export interface TokenDetailDto extends TokenDto {
@@ -63,6 +77,72 @@ export interface ChartDto {
   high: number
   low: number
   changePct: number
+}
+
+export type RwaType = 'stock' | 'etf' | 'commodity'
+
+export interface RwaRowDto {
+  id: string
+  symbol: string
+  name: string
+  image: string
+  type: RwaType
+  /** Average across the asset's tokens. */
+  price: number
+  change24hPct: number | null
+  tokens: number | null
+  solanaTokens: number | null
+}
+
+export interface RwasResponse {
+  assets: RwaRowDto[]
+  total: number | null
+  stale: boolean
+  attribution: Attribution
+}
+
+export interface RwaTokenDto {
+  /** CoinGecko coin id: what Grow buys. */
+  id: string
+  symbol: string
+  name: string
+  image: string | null
+  issuer: string | null
+  chains: string[]
+  solanaAddress: string | null
+  price: number | null
+  change24hPct: number | null
+  volume24hUsd: number | null
+  premiumPct: number | null
+  biggestPoolUsd: number | null
+}
+
+export interface RwaDetailDto extends RwaRowDto {
+  marketCapUsd: number | null
+  perpsVolume24hUsd: number | null
+  perpsOpenInterestUsd: number | null
+  /** Busiest first. */
+  tokenList: RwaTokenDto[]
+}
+
+export interface TokenMarketDto {
+  chains: string[]
+  rwa: {
+    id: string
+    name: string
+    symbol: string
+    image: string
+    avgPrice: number
+    tokens: number
+    premiumPct: number | null
+    onSolana: { id: string; symbol: string; issuer: string | null; image: string | null; premiumPct: number | null }[]
+  } | null
+  solana: {
+    dexPrice: number | null
+    volume24hUsd: number | null
+    poolCount: number
+    pools: { name: string; dex: string | null; liquidityUsd: number; volume24hUsd: number }[]
+  } | null
 }
 
 export interface TokensResponse {
